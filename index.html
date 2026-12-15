@@ -363,6 +363,16 @@ body.focus .brand{margin-right:0}
 .lockbox h2{margin:0 0 6px}.lockbox p{margin:0 0 18px;font-size:15px}.lockbox .btn{width:100%}
 body.focus{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.focus input{-webkit-user-select:text;user-select:text}
+
+.hrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line)}
+.hrow.open{border-bottom:0}
+.hmain{display:flex;flex-direction:column;gap:2px;min-width:0}.hmain .muted{font-size:13.5px}
+.hsc{text-align:right}.hsc b{font-size:22px}.hsc small{display:block;color:var(--mut);font-size:12.5px}
+.hbtn{white-space:nowrap}
+.hdet{padding:4px 0 16px;border-bottom:1px solid var(--line)}
+.hq{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;background:var(--bg)}
+.hans{display:grid;gap:8px;margin-top:10px}.hans .opt{cursor:default;animation:none}
+@media (max-width:640px){.hrow{grid-template-columns:minmax(0,1fr) auto;row-gap:8px}.hbtn{grid-column:1/-1;width:100%}.hq{padding:12px}}
 </style>
 </head>
 <body>
@@ -410,6 +420,7 @@ body.focus input{-webkit-user-select:text;user-select:text}
 
 <section class="tab" id="thi">
   <div class="exgrid" id="thiBox"></div>
+  <div class="card" id="histBox" style="margin-top:16px"></div>
 </section>
 
 <section class="tab" id="de">
@@ -1924,8 +1935,8 @@ function goExam(k){ if(k==='de'){ startExam(); tab('de'); } else { startMid(); t
 function renderThi(){
   const card=(k,name,n,min,live)=>`<div class="card excard"><h2>${name}</h2>
     <div class="facts"><span>${n} câu</span><span>${min} phút</span><span>Thang 10 điểm</span><span>Tự nộp khi hết giờ</span></div>
-    <div class="row">${live===1?`<button class="btn pri big" onclick="tab('${k}')">Tiếp tục bài đang làm</button><button class="btn big" onclick="goExam('${k}')">Làm đề mới</button>`:`<button class="btn pri big" onclick="goExam('${k}')">Bắt đầu</button>${live===2?`<button class="btn big" onclick="tab('${k}')">Xem lại bài vừa làm</button>`:''}`}</div>
-    ${histHTML(k==='de'?'mlq2_exam':'mlq2_mid')}</div>`;
+    <div class="row">${live===1?`<button class="btn pri big" onclick="tab('${k}')">Tiếp tục bài đang làm</button><button class="btn big" onclick="goExam('${k}')">Làm đề mới</button>`:`<button class="btn pri big" onclick="goExam('${k}')">Bắt đầu</button>${live===2?`<button class="btn big" onclick="tab('${k}')">Xem lại bài vừa làm</button>`:''}`}</div></div>`;
+  renderHist();
   $('thiBox').innerHTML=card('de','Đề cuối kỳ',40,60,exam?(examDone?2:1):0)+card('mid','Đề giữa kỳ',25,30,mid?(midDone?2:1):0);
 }
 function applyTheme(t){
@@ -1951,7 +1962,7 @@ function renderHome(){
     ['','🗂️','Thẻ ghi nhớ',known.length+'/'+FLASH.length+' thẻ đã thuộc',"tab('fc')",true]
   ];
   $('homeActs').innerHTML=A.map(([c,i,t,sub,fn,on])=>`<button class="act ${c}" ${on?`onclick="${fn}"`:'disabled'}><span class="ai">${i}</span><span><b>${t}</b><small>${esc(sub)}</small></span><span class="ar">→</span></button>`).join('');
-  $('homeStats').innerHTML=`<h3 style="margin:0 0 4px">Kết quả của bạn</h3><div class="kpis">
+  $('homeStats').innerHTML=`<div class="secrow"><h3 style="margin:0">Kết quả của bạn</h3>${histAll().length?`<button class="btn" onclick="tab('thi');setTimeout(()=>$('histBox').scrollIntoView({behavior:'smooth'}),60)">Lịch sử làm bài →</button>`:''}</div><div class="kpis">
     <div class="kpi"><b>${last?scoreTxt(last.right,last.total):'—'}</b><span>Điểm thi thử gần nhất</span></div>
     <div class="kpi"><b>${tot.t?Math.round(100*tot.r/tot.t)+'%':'—'}</b><span>Đúng khi luyện tập</span></div>
     <div class="kpi"><b>${known.length}/${FLASH.length}</b><span>Thẻ đã thuộc</span></div></div>`;
@@ -2281,9 +2292,9 @@ function lgRender(keep){
   if(!keep) lgCm={TP:0,TN:0,FP:0,FN:0};
   const box=$('lgBox');
   if(!lgCur){ box.innerHTML='<div class="empty">Không có câu cho lựa chọn này. Hãy đổi bộ lọc.</div>'; return; }
-  const meta=CODE_BY[lgCur.c];
+  const meta=CODE_BY[lgCur.c]||{ty:lgCur.calc?'TT':'LT'};
   box.innerHTML = `${lgReview?`<div class="revbar"><span>Đang ôn câu đã sai</span><button class="chip" onclick="lgToggleReview()">Thoát</button></div>`:''}
-    <div class="qhead"><span class="pill">Câu ${lgSes.n+1}</span><span class="pill">${esc(lgCur.c)}</span><span class="pill">${LV[lgCur.b]||""}</span><span class="pill ${meta.ty==='TT'?'w':'g'}">${meta.ty==='TT'?'Tính toán':'Lý thuyết'}</span>${lgCur._rev?'<span class="pill r">Ôn lại</span>':''}</div>
+    <div class="qhead"><span class="pill">Câu ${lgSes.n+1}</span><span class="pill">${lgCur.c==='GK'?'Đề giữa kỳ':esc(lgCur.c)}</span><span class="pill">${LV[lgCur.b]||""}</span><span class="pill ${meta.ty==='TT'?'w':'g'}">${meta.ty==='TT'?'Tính toán':'Lý thuyết'}</span>${lgCur._rev?'<span class="pill r">Ôn lại</span>':''}</div>
     <div class="qtext">${qHTML(lgCur.q)}</div>
     ${(lgCur.calc && HINTS[lgCur.c] && lgHint)?`<div class="hint"><b>📐 Công thức cần dùng</b><ul>${HINTS[lgCur.c].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
     ${cmBox('lg')}
@@ -2344,6 +2355,51 @@ function startExam(){
   deRender(); window.scrollTo({top:0});
 }
 function scoreTxt(r,t){ return (Math.round(r*1000/t)/100).toFixed(2); }
+function snap(it,i,code){ return {n:i+1,c:code,b:it.b,q:it.q,o:it.o,a:it.a,sel:it.sel,e:it.d||it.e||''}; }
+function saveHist(key,rec){ const h=LS.get(key,[]); h.push(rec); let k=h.slice(-30); LS.set(key,k); if(JSON.stringify(LS.get(key,[])).length<10){ LS.set(key,k.slice(-10)); } }
+function histAll(){
+  const A=LS.get('mlq2_exam',[]).map(x=>({...x,kind:'de'})).concat(LS.get('mlq2_mid',[]).map(x=>({...x,kind:'mid'})));
+  return A.sort((a,b)=>b.t-a.t);
+}
+const fmtD=t=>{ const d=new Date(t); return d.toLocaleDateString('vi-VN')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); };
+let histOpenT=null, histDel=false;
+function renderHist(){
+  const H=histAll(), box=$('histBox'); if(!box) return;
+  box.classList.toggle('hide',!H.length); if(!H.length){ box.innerHTML=''; return; }
+  box.innerHTML=`<div class="secrow"><h2 style="margin:0">Lịch sử làm bài</h2><div class="row"><button class="btn" onclick="histCSV()">⬇ Tải về Excel</button><button class="btn ${histDel?'bad':''}" onclick="histClear()">${histDel?'Bấm lần nữa để xoá':'Xoá lịch sử'}</button></div></div>`+
+  H.map(x=>{ const nw=x.wrong?x.wrong.length:null, open=histOpenT===x.t;
+    return `<div class="hrow${open?' open':''}">
+      <div class="hmain"><b>${x.kind==='de'?'Đề cuối kỳ':'Đề giữa kỳ'}</b><span class="muted">${fmtD(x.t)}${x.secs!=null?` · ${Math.floor(x.secs/60)} phút ${x.secs%60} giây`:''}${x.leaves!=null?` · rời trang ${x.leaves} lần`:''}</span></div>
+      <div class="hsc"><b>${scoreTxt(x.right,x.total)}</b><small>/10 · ${x.right}/${x.total} câu</small></div>
+      ${nw===null?'<span class="muted hbtn">Không có chi tiết</span>':nw===0?'<span class="tp g hbtn">Đúng hết</span>':`<button class="btn hbtn" onclick="histToggle(${x.t})">${open?'Ẩn câu sai':`Xem ${nw} câu sai`}</button>`}
+    </div>${open?histDetail(x):''}`; }).join('');
+  typeset(box);
+}
+function histDetail(x){
+  return `<div class="hdet"><div class="row" style="margin-bottom:10px"><button class="btn pri" onclick="histRetry(${x.t})">Luyện lại ${x.wrong.length} câu sai này</button></div>`+
+  x.wrong.map(w=>`<div class="hq"><div class="qhead"><span class="pill">Câu ${w.n}</span>${w.c&&w.c!=='GK'?`<span class="pill">${esc(w.c)}</span>`:''}</div>
+    <div class="qtext">${qHTML(w.q)}</div>
+    <div class="hans">${w.sel>=0?`<div class="opt bad"><span class="k">${LET[w.sel]}</span><span class="ot">Bạn chọn: ${esc(w.o[w.sel])}</span></div>`:'<div class="opt bad"><span class="k">–</span><span class="ot">Bạn chưa chọn đáp án</span></div>'}
+    <div class="opt ok"><span class="k">${LET[w.a]}</span><span class="ot">Đáp án đúng: ${esc(w.o[w.a])}</span></div></div>
+    ${w.e?`<div class="fb">${esc(w.e)}</div>`:''}</div>`).join('')+'</div>';
+}
+function histToggle(t){ histOpenT=histOpenT===t?null:t; histDel=false; renderHist(); }
+function histRetry(t){
+  const x=histAll().find(h=>h.t===t); if(!x||!x.wrong||!x.wrong.length) return;
+  x.wrong.slice().reverse().forEach(w=>wrongAdd({c:w.c,b:w.b||9,q:w.q,o:w.o,a:w.a,d:'',e:w.e}));
+  lgReview=false; tab('lg'); lgToggleReview();
+}
+function histClear(){
+  if(!histDel){ histDel=true; renderHist(); setTimeout(()=>{ if(histDel){ histDel=false; renderHist(); } },4000); return; }
+  histDel=false; histOpenT=null; LS.set('mlq2_exam',[]); LS.set('mlq2_mid',[]); renderHist();
+}
+function histCSV(){
+  const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
+  const rows=[['Thời điểm','Đề','Điểm (/10)','Số câu đúng','Tổng số câu','Thời gian làm (phút)','Số lần rời trang','Các câu sai']];
+  histAll().forEach(x=>rows.push([fmtD(x.t),x.kind==='de'?'Đề cuối kỳ':'Đề giữa kỳ',scoreTxt(x.right,x.total),x.right,x.total,x.secs!=null?(x.secs/60).toFixed(1):'',x.leaves!=null?x.leaves:'',x.wrong?x.wrong.map(w=>'Câu '+w.n+(w.c&&w.c!=='GK'?' ('+w.c+')':'')).join('; '):'']));
+  const csv='﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+  try{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download='lich-su-thi-hoc-may.csv'; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500); }catch(e){}
+}
 function histHTML(key){
   const hh=LS.get(key,[]); if(!hh.length) return '';
   const best=Math.max(...hh.map(x=>x.right*10/x.total));
@@ -2433,7 +2489,7 @@ function deSubmit(auto){
       </div>
       <details style="margin-top:14px"><summary>Chi tiết từng câu</summary><div style="max-height:320px;overflow:auto"><table class="mt"><tr><th>Câu</th><th>Mã Q</th><th>Kết quả</th></tr>${byCode}</table></div></details>
     </div>`;
-  const h=LS.get('mlq2_exam',[]); h.push({t:Date.now(),right,total:exam.length}); LS.set('mlq2_exam',h.slice(-20));
+  saveHist('mlq2_exam',{t:Date.now(),right,total:exam.length,secs,leaves:leaveCount,wrong:wrong.map(i=>snap(exam[i],i,exam[i].code))});
   if(right>=32) setTimeout(()=>confetti(right>=40?120:70),300);
   $('deCount').textContent=(auto===true?'Hết giờ, bài đã được nộp tự động. ':'Đã nộp: ')+`${right}/${exam.length} câu đúng, ${scoreTxt(right,exam.length)}/10 điểm`;
   $('deTimeW').innerHTML='Đã dùng '+Math.floor(secs/60)+' phút '+secs%60+' giây'; $('deTimeW').className='pill';
@@ -2600,7 +2656,7 @@ function miSubmit(auto){
   if(answered<mid.length && !midWarn && !auto){ midWarn=true; $('miCount').textContent=`Còn ${mid.length-answered} câu chưa chọn. Bấm Nộp bài lần nữa để nộp.`; $('miCount').style.color='var(--warn)'; return; }
   midWarn=false; midDone=true; clearInterval(midTimer); setFocus(false); $('miCount').style.color='';
   let right=0; const wrong=[];
-  mid.forEach((it,i)=>{ if(it.a<0||it.sel===it.a) right++; else wrong.push(i); });
+  mid.forEach((it,i)=>{ if(it.a<0||it.sel===it.a) right++; else { wrong.push(i); wrongAdd({c:'GK',b:9,q:it.q,o:it.o,a:it.a,d:'',e:it.e}); } });
   const pct=Math.round(100*right/mid.length);
   const secs=Math.min(MID_MS/1000,Math.floor((Date.now()-midT0)/1000));
   const rows=mid.map((it,i)=>`<tr class="clk" onclick="miShow(${i})"><td>${i+1}</td><td>${(it.a<0||it.sel===it.a)?'<span class="res-ok">Đúng</span>':(it.sel<0?'—':'<span class="res-bad">Sai</span>')}</td></tr>`).join('');
@@ -2615,7 +2671,7 @@ function miSubmit(auto){
       </div>
       <details style="margin-top:14px"><summary>Chi tiết từng câu</summary><div style="max-height:320px;overflow:auto"><table class="mt"><tr><th>Câu</th><th>Kết quả</th></tr>${rows}</table></div></details>
     </div>`;
-  const hh=LS.get('mlq2_mid',[]); hh.push({t:Date.now(),right,total:mid.length}); LS.set('mlq2_mid',hh.slice(-20));
+  saveHist('mlq2_mid',{t:Date.now(),right,total:mid.length,secs,leaves:leaveCount,wrong:wrong.map(i=>snap(mid[i],i,'GK'))});
   if(right>=20) setTimeout(()=>confetti(right>=25?120:70),300);
   $('miCount').textContent=(auto===true?'Hết giờ, bài đã được nộp tự động. ':'Đã nộp: ')+`${right}/${mid.length} câu đúng, ${scoreTxt(right,mid.length)}/10 điểm`;
   $('miTimeW').innerHTML='Đã dùng '+Math.floor(secs/60)+' phút '+secs%60+' giây'; $('miTimeW').className='pill';
