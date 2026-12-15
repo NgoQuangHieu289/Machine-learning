@@ -1231,8 +1231,76 @@ function gIG(b){
   return mc('Q24',b,`${data}\nĐại lượng trung gian: entropy có trọng số H(Y|X) (làm tròn 3 chữ số)? Lưu ý: đây chưa phải information gain.`,f3(HYX),[f3(IG),f3(HY),f3(HA),f3(HYX+IG)],`H(Y|X) = (${a+bb}/${N})·H(A) + (${c+d}/${N})·H(B) = ${f3(HYX)}. Information gain = H(Y) − H(Y|X) = ${f3(IG)}.`);
 }
 
+// Q26 dạng 2: SVM lề cứng – trọng số từ véc-tơ hỗ trợ và nhân tử Lagrange
+const PYF=v=>{const r=rnd(v,2); return Number.isInteger(r)?r.toFixed(1):String(r);};
+function hardSvm(P){ // P: [{x:[a,b],y:±1}] → nghiệm KKT với đúng 3 véc-tơ hỗ trợ, hoặc null
+  const ok=(w,b)=>P.every(p=>p.y*(w[0]*p.x[0]+w[1]*p.x[1]+b)>=1-1e-9);
+  const det3=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+  const solve=(A,r)=>{const D=det3(A); if(Math.abs(D)<1e-9) return null; return [0,1,2].map(k=>det3(A.map((row,i)=>row.map((v,j)=>j===k?r[i]:v)))/D);};
+  // hai véc-tơ hỗ trợ: nếu khả thi thì nghiệm chỉ có 2 SV (bỏ)
+  for(let i=0;i<P.length;i++) for(let j=0;j<P.length;j++){ if(P[i].y!==1||P[j].y!==-1) continue;
+    const d=[P[i].x[0]-P[j].x[0],P[i].x[1]-P[j].x[1]], s=d[0]*d[0]+d[1]*d[1], w=[2*d[0]/s,2*d[1]/s], b=1-(w[0]*P[i].x[0]+w[1]*P[i].x[1]);
+    if(ok(w,b)) return null; }
+  for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++) for(let k=j+1;k<P.length;k++){
+    const T=[P[i],P[j],P[k]]; if(T.every(p=>p.y===T[0].y)) continue;
+    const s=solve(T.map(p=>[p.y*p.x[0],p.y*p.x[1],p.y]),[1,1,1]); if(!s) continue;
+    const w=[s[0],s[1]], b=s[2]; if(!ok(w,b)) continue;
+    if(P.filter(p=>!T.includes(p)).some(p=>p.y*(w[0]*p.x[0]+w[1]*p.x[1]+b)<1.05)) return null; // điểm khác nằm (gần) trên lề: nghiệm λ không duy nhất
+    const l=solve([T.map(p=>p.y*p.x[0]),T.map(p=>p.y*p.x[1]),T.map(p=>p.y)],[w[0],w[1],0]); if(!l||l.some(v=>v<1e-6)) continue;
+    return {sv:T,lam:l,w,b};
+  }
+  return null;
+}
+function gSvmLag(b){
+  for(let t=0;t<4000;t++){
+    const P=[], seen=new Set();
+    while(P.length<6){ const x=[ri(-9,9),ri(-9,9)], k=x.join(); if(seen.has(k)) continue; seen.add(k); P.push({x,y:P.length<3?1:-1}); }
+    shuf(P);
+    const S=hardSvm(P); if(!S) continue;
+    // làm tròn λ 2 chữ số; λ của véc-tơ đứng riêng một lớp = tổng hai λ còn lại (giữ Σλy = 0)
+    const lone=S.sv.findIndex(p=>S.sv.filter(q=>q.y===p.y).length===1);
+    const lam=S.lam.map(v=>rnd(v,2)); lam[lone]=rnd(lam.reduce((s,v,i)=>i===lone?s:s+v,0),2);
+    if(lam.some(v=>v<0.01)) continue;
+    const sv=S.sv, W=(ys)=>[0,1].map(d=>rnd(sv.reduce((s,p,i)=>s+lam[i]*ys[i]*p.x[d],0),2)), ys=sv.map(p=>p.y);
+    const w=W(ys); if(w.every(v=>v===0)) continue;
+    const V=a=>'('+a.map(v=>rnd(v,2).toFixed(2)).join(', ')+')';
+    const tbl='Đặc trưng 1 | Đặc trưng 2 | Nhãn\n'+P.map(p=>`${PYF(p.x[0])} | ${PYF(p.x[1])} | ${PYF(p.y)}`).join('\n');
+    const svs=sv.map(p=>`(${PYF(p.x[0])}, ${PYF(p.x[1])})`).join(', ');
+    const st=`Cho tập dữ liệu 2 chiều (2D) sau:\n${tbl}\nVới thuật toán hard margin SVM, các véc-tơ hỗ trợ là: ${svs} với các giá trị nhân tử Lagrange (lambda) tương ứng là: [${lam.map(PYF).join(', ')}].`;
+    const term=(i,d)=>`${PYF(lam[i])}·(${ys[i]>0?'+1':'-1'})·(${sv[i].x[d]})`;
+    const steps=[`Tra bảng để lấy nhãn của các véc-tơ hỗ trợ: ${sv.map((p,i)=>`(${p.x.join(', ')}) có y = ${ys[i]>0?'+1':'-1'}`).join('; ')}.`,
+      `w = Σ λᵢ·yᵢ·xᵢ:`,`w₁ = ${[0,1,2].map(i=>term(i,0)).join(' + ')} = ${rnd(w[0],2).toFixed(2)}`,`w₂ = ${[0,1,2].map(i=>term(i,1)).join(' + ')} = ${rnd(w[1],2).toFixed(2)}`,
+      `Kiểm tra: Σ λᵢ·yᵢ = ${lam.map((l,i)=>(ys[i]>0?'+':'−')+PYF(l)).join(' ')} = 0.`];
+    if(b===9||(b===8)){
+      const flip=lam.indexOf(Math.min(...lam)), yf=ys.map((v,i)=>i===flip?-v:v);
+      const it=mc('Q26',b,`${st} Dựa trên các véc-tơ hỗ trợ, tìm các trọng số (w₁, w₂) của siêu phẳng phân tách hai lớp của tập dữ liệu trên?`,V(w),[V(W([1,1,1])),V(w.map(v=>-v)),V(W(yf)),V([0,1].map(d=>sv.reduce((s,p,i)=>s+(ys[i]>0?lam[i]*p.x[d]:0),0)))],
+        steps.join('\n')+`\n✗ Bỏ quên nhãn yᵢ (cộng λᵢ·xᵢ) hoặc lấy sai nhãn một véc-tơ sẽ ra các phương án nhiễu.`);
+      if(it) return it; continue;
+    }
+    const s0=sv[lam.indexOf(Math.max(...lam))], j=sv.indexOf(s0), dot=w[0]*s0.x[0]+w[1]*s0.x[1], bb=rnd(s0.y-dot,2);
+    const other=sv.find(p=>p!==s0), bo=rnd(other.y-(w[0]*other.x[0]+w[1]*other.x[1]),2);
+    const B=v=>rnd(v,2).toFixed(2), PW=v=>v<0?'('+B(v)+')':B(v);
+    const it=mc('Q26',b,`${st} Tính trọng số w của siêu phẳng, rồi dùng véc-tơ hỗ trợ (${PYF(s0.x[0])}, ${PYF(s0.x[1])}) để tính hệ số chặn b (theo yᵢ(wᵀxᵢ + b) = 1, làm tròn 2 chữ số). b bằng bao nhiêu?`,B(bb),[B(-dot),B(-s0.y-dot),B(s0.y+dot),B(bo),B(1-dot)],
+      steps.join('\n')+`\nVéc-tơ hỗ trợ nằm đúng trên lề: yₛ(wᵀxₛ + b) = 1 ⇒ b = yₛ − wᵀxₛ (vì 1/yₛ = yₛ).\nwᵀxₛ = ${PW(w[0])}·(${s0.x[0]}) + ${PW(w[1])}·(${s0.x[1]}) = ${B(dot)}, b = ${s0.y>0?'1':'−1'} − (${B(dot)}) = ${B(bb)}.\n(λ đã làm tròn nên dùng véc-tơ hỗ trợ khác có thể lệch vài phần trăm; đề chỉ định véc-tơ nào thì dùng véc-tơ đó.)`);
+    if(it) return it;
+  }
+  return null;
+}
+// Q26 dạng 3: số chiều không gian đặc trưng của nhân đa thức
+function gSvmKer(b){
+  const C=(n,k)=>{let r=1;for(let i=1;i<=k;i++) r=r*(n-k+i)/i; return Math.round(r);};
+  const cfg=b===8?pick([[2,2,1],[2,2,0]]):b===9?pick([[2,3,1],[3,2,1],[3,2,0],[2,3,0]]):pick([[3,3,1],[3,3,0],[4,2,1],[2,4,1]]);
+  const [n,d,inh]=cfg, ans=inh?C(n+d,d)-1:C(n+d-1,d);
+  const ker=inh?`k(x, z) = (1 + xᵀz)${d===2?'²':d===3?'³':'⁴'}`:`k(x, z) = (xᵀz)${d===2?'²':d===3?'³':'⁴'}`;
+  const dis=[inh?C(n+d,d):C(n+d,d)-1, inh?C(n+d-1,d):C(n+d-1,d)+1, n*d, n**d, n+d, 2*n+1].filter(v=>v!==ans).map(String);
+  const why=inh?`Khai triển (1 + xᵀz)^${d} cho mọi đơn thức của ${['x₁','x₂','x₃','x₄'].slice(0,n).join(', ')} có bậc từ 0 đến ${d}. Số đơn thức = C(n + d, d) = C(${n+d}, ${d}) = ${C(n+d,d)}, bỏ hằng số 1 (chiều có giá trị cố định) còn ${ans}.`
+                :`(xᵀz)^${d} chỉ sinh các đơn thức bậc đúng ${d}. Số đơn thức = C(n + d − 1, d) = C(${n+d-1}, ${d}) = ${ans}; không có chiều hằng số.`;
+  const ex=(n===2&&d===2)?(inh?`\nVí dụ n = 2: φ(x) = (1, √2x₁, √2x₂, x₁², x₂², √2x₁x₂), bỏ chiều 1 còn 5 chiều.`:`\nVí dụ n = 2: φ(x) = (x₁², x₂², √2x₁x₂): 3 chiều.`):'';
+  return mc('Q26',b,`SVM với hàm nhân (kernel) đa thức: ${ker}.\nDữ liệu trên không gian ${n} chiều sẽ được biến đổi lên không gian bao nhiêu chiều? (Không tính chiều có giá trị cố định)`,String(ans),dis,why+ex);
+}
+function gSvm(b){ const r=Math.random(); if(r<0.4) return gSvmUpd(b); if(r<0.75) return gSvmLag(b)||gSvmUpd(b); return gSvmKer(b); }
 // Q26: SVM (hinge loss, không bias) cập nhật w trên một điểm cho tới khi không cần cập nhật nữa
-function gSvm(b){
+function gSvmUpd(b){
   const ETA=[[1,10,'0.1'],[1,5,'0.2'],[1,4,'0.25'],[1,2,'0.5']];
   for(let tries=0;tries<500;tries++){
     const D=b===10?3:2, x=[], w0=[];
@@ -2167,7 +2235,7 @@ document.addEventListener('keydown',e=>{
 
 function toast(msg){ const t=document.createElement('div'); t.className='toast'; t.textContent=msg; document.body.appendChild(t); setTimeout(()=>{t.style.transition='opacity .4s';t.style.opacity='0';setTimeout(()=>t.remove(),450)},2200); }
 function confetti(n){ n=n||70; const cols=['#5b5bd6','#22b8cf','#15a06b','#e6a100','#e0484e','#8b5cf6']; for(let i=0;i<n;i++){ const e=document.createElement('i'); e.className='confetti'; e.style.left=Math.random()*100+'vw'; e.style.background=cols[i%cols.length]; e.style.setProperty('--dx',(Math.random()*160-80)+'px'); e.style.animationDuration=(1.8+Math.random()*1.6)+'s'; e.style.animationDelay=(Math.random()*.5)+'s'; document.body.appendChild(e); setTimeout(()=>e.remove(),4200); } }
-const HINTS = {"Q08": ["Tỉ lệ thiếu $=\\dfrac{\\text{số ô trống}}{\\text{tổng số bản ghi}}\\times 100\\%$", "Giá trị điền (trung bình): $\\bar{x}=\\dfrac{\\sum x_i}{m}$, với $m$ là số ô có giá trị (không tính ô trống)"], "Q09": ["Min-max: $x'=\\dfrac{x-\\min}{\\max-\\min}$ (đưa về $[0,1]$)", "Z-score: $z=\\dfrac{x-\\mu}{\\sigma}$, $\\mu=\\dfrac{\\sum x_i}{n}$, $\\sigma=\\sqrt{\\dfrac{\\sum (x_i-\\mu)^2}{n}}$"], "Q13": ["Dự đoán: $h_\\theta(x)=\\theta_0+\\theta_1 x$; sai số $e_i=h_\\theta(x_i)-y_i$", "Mất mát: $J(\\theta)=\\dfrac{1}{2n}\\sum_i e_i^2$", "Gradient: $\\dfrac{\\partial J}{\\partial\\theta_0}=\\dfrac{1}{n}\\sum_i e_i$, $\\dfrac{\\partial J}{\\partial\\theta_1}=\\dfrac{1}{n}\\sum_i e_i x_i$"], "Q14": ["Ridge: $J(\\theta)=\\dfrac{1}{2n}\\sum_i(\\cdot)^2+\\dfrac{\\lambda}{2n}\\sum_{j\\ge 1}\\theta_j^2$", "Không phạt $\\theta_0$; số hạng phạt tỉ lệ thuận với $\\lambda$ (gấp đôi $\\lambda$ thì gấp đôi số hạng phạt)"], "Q15": ["MAE $=\\dfrac{1}{n}\\sum_i|\\hat y_i-y_i|$; MSE $=\\dfrac{1}{n}\\sum_i(\\hat y_i-y_i)^2$; RMSE $=\\sqrt{\\text{MSE}}$", "$R^2=1-\\dfrac{\\text{SSE}}{\\text{SST}}$, SSE $=\\sum_i(y_i-\\hat y_i)^2$, SST $=\\sum_i(y_i-\\bar y)^2$"], "Q16": ["$h=\\theta^{\\top}x$, sai số $e=h-y$", "Gradient của $J=\\dfrac{1}{2}e^2$: $\\nabla J=e\\,x$", "Cập nhật: $\\theta\\leftarrow\\theta-\\eta\\nabla J$"], "Q17": ["$z=w^{\\top}x+b$", "$\\sigma(z)=\\dfrac{1}{1+e^{-z}}$, $P(y=1\\mid x)=\\sigma(z)$, $P(y=0\\mid x)=1-\\sigma(z)$"], "Q18": ["TP: thực 1, dự đoán 1; TN: thực 0, dự đoán 0; FP: thực 0, dự đoán 1; FN: thực 1, dự đoán 0", "Accuracy $=\\dfrac{TP+TN}{N}$; Precision $=\\dfrac{TP}{TP+FP}$; Recall $=\\dfrac{TP}{TP+FN}$; $F_1=\\dfrac{2PR}{P+R}$"], "Q20": ["$P(c\\mid x)\\propto P(c)\\prod_j P(x_j\\mid c)$; chọn lớp có tích lớn nhất", "Làm mềm Laplace: $P(x_j=v\\mid c)=\\dfrac{N_{vc}+1}{N_c+k}$ ($k$ là số giá trị của thuộc tính)"], "Q21": ["Sắp xếp theo khoảng cách tăng dần, lấy $K$ điểm gần nhất", "Phân lớp: nhãn xuất hiện nhiều nhất; hồi quy: trung bình đầu ra của $K$ điểm"], "Q22": ["Euclid: $d_E=\\sqrt{\\sum_j (x_j-z_j)^2}$; Manhattan: $d_M=\\sum_j |x_j-z_j|$", "Lấy $K$ điểm có khoảng cách nhỏ nhất rồi bỏ phiếu đa số"], "Q23": ["$H=-\\sum_k p_k\\log_2 p_k$, $p_k=\\dfrac{n_k}{N}$", "$H(Y\\mid X)=\\sum_v \\dfrac{n_v}{N}H(Y\\mid X=v)$; $\\mathrm{IG}=H(Y)-H(Y\\mid X)$"], "Q24": ["$H(Y)=-\\sum_k p_k\\log_2 p_k$", "$H(Y\\mid X)=\\sum_v P(v)\\,H(Y\\mid X=v)$; $\\mathrm{IG}=H(Y)-H(Y\\mid X)$; chọn thuộc tính có IG lớn nhất"], "Q26": ["Kiểm tra điều kiện: $y\\,(w^{\\top}x)<1$ thì cập nhật $w\\leftarrow w+\\eta\\,y\\,x$, ngược lại giữ nguyên $w$", "Mỗi lần cập nhật, $y\\,(w^{\\top}x)$ tăng thêm $\\eta\\|x\\|^2$; dừng khi $y\\,(w^{\\top}x)\\ge 1$ (bằng $1$ cũng dừng)"], "Q28": ["Lỗi huấn luyện cao và lỗi kiểm tra cao (gần nhau): underfitting (bias cao)", "Lỗi huấn luyện thấp nhưng lỗi kiểm tra cao hơn nhiều: overfitting (variance cao)"], "Q30": ["$a(i)$: khoảng cách trung bình tới các điểm cùng cụm (trừ chính nó); $b(i)$: khoảng cách trung bình tới các điểm của cụm gần nhất khác", "$s(i)=\\dfrac{b(i)-a(i)}{\\max(a(i),b(i))}\\in[-1,1]$"], "Q31": ["Gán mỗi điểm vào tâm có $\\|x-\\mu\\|^2$ nhỏ nhất", "Tâm mới $\\mu_k=\\dfrac{1}{|C_k|}\\sum_{x\\in C_k}x$; $\\text{SSE}=\\sum_i\\|x_i-\\mu_{c(i)}\\|^2$"], "Q32": ["Điểm lõi: có ít nhất MinPts điểm (kể cả chính nó) trong bán kính $\\varepsilon$", "Điểm biên: không phải lõi nhưng nằm trong bán kính $\\varepsilon$ của một điểm lõi; còn lại là nhiễu"], "Q33": ["Accuracy $=\\dfrac{TP+TN}{N}$; Precision $=\\dfrac{TP}{TP+FP}$; Recall $=\\dfrac{TP}{TP+FN}$; Specificity $=\\dfrac{TN}{TN+FP}$", "RMSE $=\\sqrt{\\dfrac{1}{n}\\sum(y_i-\\hat y_i)^2}$; MAE $=\\dfrac{1}{n}\\sum|y_i-\\hat y_i|$"], "Q34": ["Precision $=\\dfrac{TP}{TP+FP}$; Recall $=\\dfrac{TP}{TP+FN}$; $F_1=\\dfrac{2PR}{P+R}$", "Precision thấp: nhiều dự đoán dương sai; Recall thấp: bỏ sót nhiều mẫu dương thật"]};
+const HINTS = {"Q08": ["Tỉ lệ thiếu $=\\dfrac{\\text{số ô trống}}{\\text{tổng số bản ghi}}\\times 100\\%$", "Giá trị điền (trung bình): $\\bar{x}=\\dfrac{\\sum x_i}{m}$, với $m$ là số ô có giá trị (không tính ô trống)"], "Q09": ["Min-max: $x'=\\dfrac{x-\\min}{\\max-\\min}$ (đưa về $[0,1]$)", "Z-score: $z=\\dfrac{x-\\mu}{\\sigma}$, $\\mu=\\dfrac{\\sum x_i}{n}$, $\\sigma=\\sqrt{\\dfrac{\\sum (x_i-\\mu)^2}{n}}$"], "Q13": ["Dự đoán: $h_\\theta(x)=\\theta_0+\\theta_1 x$; sai số $e_i=h_\\theta(x_i)-y_i$", "Mất mát: $J(\\theta)=\\dfrac{1}{2n}\\sum_i e_i^2$", "Gradient: $\\dfrac{\\partial J}{\\partial\\theta_0}=\\dfrac{1}{n}\\sum_i e_i$, $\\dfrac{\\partial J}{\\partial\\theta_1}=\\dfrac{1}{n}\\sum_i e_i x_i$"], "Q14": ["Ridge: $J(\\theta)=\\dfrac{1}{2n}\\sum_i(\\cdot)^2+\\dfrac{\\lambda}{2n}\\sum_{j\\ge 1}\\theta_j^2$", "Không phạt $\\theta_0$; số hạng phạt tỉ lệ thuận với $\\lambda$ (gấp đôi $\\lambda$ thì gấp đôi số hạng phạt)"], "Q15": ["MAE $=\\dfrac{1}{n}\\sum_i|\\hat y_i-y_i|$; MSE $=\\dfrac{1}{n}\\sum_i(\\hat y_i-y_i)^2$; RMSE $=\\sqrt{\\text{MSE}}$", "$R^2=1-\\dfrac{\\text{SSE}}{\\text{SST}}$, SSE $=\\sum_i(y_i-\\hat y_i)^2$, SST $=\\sum_i(y_i-\\bar y)^2$"], "Q16": ["$h=\\theta^{\\top}x$, sai số $e=h-y$", "Gradient của $J=\\dfrac{1}{2}e^2$: $\\nabla J=e\\,x$", "Cập nhật: $\\theta\\leftarrow\\theta-\\eta\\nabla J$"], "Q17": ["$z=w^{\\top}x+b$", "$\\sigma(z)=\\dfrac{1}{1+e^{-z}}$, $P(y=1\\mid x)=\\sigma(z)$, $P(y=0\\mid x)=1-\\sigma(z)$"], "Q18": ["TP: thực 1, dự đoán 1; TN: thực 0, dự đoán 0; FP: thực 0, dự đoán 1; FN: thực 1, dự đoán 0", "Accuracy $=\\dfrac{TP+TN}{N}$; Precision $=\\dfrac{TP}{TP+FP}$; Recall $=\\dfrac{TP}{TP+FN}$; $F_1=\\dfrac{2PR}{P+R}$"], "Q20": ["$P(c\\mid x)\\propto P(c)\\prod_j P(x_j\\mid c)$; chọn lớp có tích lớn nhất", "Làm mềm Laplace: $P(x_j=v\\mid c)=\\dfrac{N_{vc}+1}{N_c+k}$ ($k$ là số giá trị của thuộc tính)"], "Q21": ["Sắp xếp theo khoảng cách tăng dần, lấy $K$ điểm gần nhất", "Phân lớp: nhãn xuất hiện nhiều nhất; hồi quy: trung bình đầu ra của $K$ điểm"], "Q22": ["Euclid: $d_E=\\sqrt{\\sum_j (x_j-z_j)^2}$; Manhattan: $d_M=\\sum_j |x_j-z_j|$", "Lấy $K$ điểm có khoảng cách nhỏ nhất rồi bỏ phiếu đa số"], "Q23": ["$H=-\\sum_k p_k\\log_2 p_k$, $p_k=\\dfrac{n_k}{N}$", "$H(Y\\mid X)=\\sum_v \\dfrac{n_v}{N}H(Y\\mid X=v)$; $\\mathrm{IG}=H(Y)-H(Y\\mid X)$"], "Q24": ["$H(Y)=-\\sum_k p_k\\log_2 p_k$", "$H(Y\\mid X)=\\sum_v P(v)\\,H(Y\\mid X=v)$; $\\mathrm{IG}=H(Y)-H(Y\\mid X)$; chọn thuộc tính có IG lớn nhất"], "Q26": ["Kiểm tra điều kiện: $y\\,(w^{\\top}x)<1$ thì cập nhật $w\\leftarrow w+\\eta\\,y\\,x$, ngược lại giữ nguyên $w$", "Mỗi lần cập nhật, $y\\,(w^{\\top}x)$ tăng thêm $\\eta\\|x\\|^2$; dừng khi $y\\,(w^{\\top}x)\\ge 1$ (bằng $1$ cũng dừng)", "Hard margin: $w=\\sum_i \\lambda_i y_i x_i$ (chỉ các véc-tơ hỗ trợ), $\\sum_i\\lambda_i y_i=0$; $b=y_s-w^{\\top}x_s$", "Nhân $(1+x^{\\top}z)^d$ trên $n$ chiều: $\\binom{n+d}{d}-1$ chiều (bỏ hằng số); $(x^{\\top}z)^d$: $\\binom{n+d-1}{d}$ chiều"], "Q28": ["Lỗi huấn luyện cao và lỗi kiểm tra cao (gần nhau): underfitting (bias cao)", "Lỗi huấn luyện thấp nhưng lỗi kiểm tra cao hơn nhiều: overfitting (variance cao)"], "Q30": ["$a(i)$: khoảng cách trung bình tới các điểm cùng cụm (trừ chính nó); $b(i)$: khoảng cách trung bình tới các điểm của cụm gần nhất khác", "$s(i)=\\dfrac{b(i)-a(i)}{\\max(a(i),b(i))}\\in[-1,1]$"], "Q31": ["Gán mỗi điểm vào tâm có $\\|x-\\mu\\|^2$ nhỏ nhất", "Tâm mới $\\mu_k=\\dfrac{1}{|C_k|}\\sum_{x\\in C_k}x$; $\\text{SSE}=\\sum_i\\|x_i-\\mu_{c(i)}\\|^2$"], "Q32": ["Điểm lõi: có ít nhất MinPts điểm (kể cả chính nó) trong bán kính $\\varepsilon$", "Điểm biên: không phải lõi nhưng nằm trong bán kính $\\varepsilon$ của một điểm lõi; còn lại là nhiễu"], "Q33": ["Accuracy $=\\dfrac{TP+TN}{N}$; Precision $=\\dfrac{TP}{TP+FP}$; Recall $=\\dfrac{TP}{TP+FN}$; Specificity $=\\dfrac{TN}{TN+FP}$", "RMSE $=\\sqrt{\\dfrac{1}{n}\\sum(y_i-\\hat y_i)^2}$; MAE $=\\dfrac{1}{n}\\sum|y_i-\\hat y_i|$"], "Q34": ["Precision $=\\dfrac{TP}{TP+FP}$; Recall $=\\dfrac{TP}{TP+FN}$; $F_1=\\dfrac{2PR}{P+R}$", "Precision thấp: nhiều dự đoán dương sai; Recall thấp: bỏ sót nhiều mẫu dương thật"]};
 let lgHint=LS.get('mlq2_hint',true);
 function lgToggleHint(){ lgHint=!lgHint; LS.set('mlq2_hint',lgHint); lgRender(true); lgStat(); }
 
