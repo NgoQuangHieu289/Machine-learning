@@ -348,6 +348,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
   .fcbtns{gap:6px}.fcbtns .btn{padding:12px 4px;font-size:14px}
   .facts span{font-size:13px;padding:5px 10px}
 }
+
+#focusTag{display:none}
+body.focus nav,body.focus #themeBtn{display:none!important}
+body.focus #focusTag{display:inline-flex;margin-left:auto}
+body.focus .brand{margin-right:0}
+@media (max-width:640px){
+  body.focus main{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
+  body.focus .actbar{bottom:env(safe-area-inset-bottom)}
+}
 </style>
 </head>
 <body>
@@ -361,6 +370,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
       <button data-t="fc" onclick="tab('fc')"><span class="ni">🗂️</span><span class="nl">Thẻ ghi nhớ</span></button>
       <button data-t="ma" onclick="tab('ma')"><span class="ni">📋</span><span class="nl">Chủ đề</span></button>
     </nav>
+    <span class="pill timer" id="focusTag">Đang làm bài</span>
     <button class="iconbtn" id="themeBtn" onclick="toggleTheme()" title="Đổi giao diện sáng/tối">🌙</button>
   </div>
 </header>
@@ -1854,7 +1864,11 @@ function qHTML(text){
   return out;
 }
 
+function setFocus(on){ document.body.classList.toggle('focus',!!on); }
+const inFocus=()=>document.body.classList.contains('focus');
+window.addEventListener('beforeunload',e=>{ if(inFocus()){ e.preventDefault(); e.returnValue=''; } });
 function tab(id){
+  if(inFocus() && id!=='de' && id!=='mid') return;
   if((id==='de'&&!exam)||(id==='mid'&&!mid)) id='thi';
   document.querySelectorAll('.tab').forEach(s=>s.classList.toggle('on',s.id===id));
   const nv=(id==='de'||id==='mid')?'thi':id;
@@ -2278,6 +2292,7 @@ document.addEventListener('keydown',e=>{
 const EXAM_MS=60*60*1000;
 let exam=null, examCur=0, examDone=false, examT0=0, examTimer=null, examFilter='all', deWarn=false;
 function startExam(){
+  setFocus(true);
   exam = EXAM_ORDER.map(code=>{
     const meta=CODE_BY[code]; let item=null, tries=0;
     while(!item && tries<30){ item=lgMake(code, pick([8,9,10])); tries++; }
@@ -2362,7 +2377,7 @@ function deBar(){
 function deSubmit(auto){
   const answered=exam.filter(x=>x.sel>=0).length;
   if(answered<exam.length && !deWarn && !auto){ deWarn=true; $('deCount').textContent=`Còn ${exam.length-answered} câu chưa chọn. Bấm Nộp bài lần nữa để nộp.`; $('deCount').style.color='var(--warn)'; return; }
-  deWarn=false; examDone=true; clearInterval(examTimer);
+  deWarn=false; examDone=true; clearInterval(examTimer); setFocus(false);
   $('deCount').style.color='';
   let right=0; const wrong=[];
   exam.forEach((it,i)=>{ it.done=true; if(it.sel===it.a) right++; else { wrong.push(i); wrongAdd({c:it.code,b:it.b,q:it.q,o:it.o,a:it.a,d:it.d,e:it.e}); } });
@@ -2484,6 +2499,7 @@ function midIG(){
 const MID_GEN={13:midRMSE,14:midGD,15:midLog,16:midPrec,18:midNB,21:midKnn,23:midIG};
 let mid=null, midCur=0, midDone=false, midT0=0, midTimer=null, midWarn=false;
 function startMid(){
+  setFocus(true);
   mid=MID_DATA.map((x,i)=>{ let g=null; try{ g=MID_GEN[i]&&MID_GEN[i](); }catch(err){ g=null; } return {...(g||x),sel:-1}; });
   midCur=0; midDone=false; midWarn=false; midT0=Date.now();
   clearInterval(midTimer); midTimer=setInterval(miTick,1000);
@@ -2544,7 +2560,7 @@ function miBar(){
 function miSubmit(auto){
   const answered=mid.filter(x=>x.sel>=0).length;
   if(answered<mid.length && !midWarn && !auto){ midWarn=true; $('miCount').textContent=`Còn ${mid.length-answered} câu chưa chọn. Bấm Nộp bài lần nữa để nộp.`; $('miCount').style.color='var(--warn)'; return; }
-  midWarn=false; midDone=true; clearInterval(midTimer); $('miCount').style.color='';
+  midWarn=false; midDone=true; clearInterval(midTimer); setFocus(false); $('miCount').style.color='';
   let right=0; const wrong=[];
   mid.forEach((it,i)=>{ if(it.a<0||it.sel===it.a) right++; else wrong.push(i); });
   const pct=Math.round(100*right/mid.length);
