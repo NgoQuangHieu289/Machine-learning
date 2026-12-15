@@ -2374,7 +2374,7 @@ function renderHist(){
     return `<div class="hrow${open?' open':''}">
       <div class="hmain"><b>${x.kind==='de'?'Đề cuối kỳ':'Đề giữa kỳ'}</b><span class="muted">${fmtD(x.t)}${x.secs!=null?` · ${Math.floor(x.secs/60)} phút ${x.secs%60} giây`:''}${x.leaves!=null?` · rời trang ${x.leaves} lần`:''}</span></div>
       <div class="hsc"><b>${scoreTxt(x.right,x.total)}</b><small>/10 · ${x.right}/${x.total} câu</small></div>
-      <div class="hbtns">${x.all?`<button class="btn" onclick="histReview(${x.t})">Xem lại bài làm</button>`:''}${nw===null?'':nw===0?'<span class="tp g">Đúng hết</span>':`<button class="btn" onclick="histToggle(${x.t})">${open?'Ẩn câu sai':`Xem ${nw} câu sai`}</button>`}</div>
+      <div class="hbtns">${x.all?`<button class="btn" onclick="histReview(${x.t})">Xem lại bài làm</button>`:''}${nw===null?'<span class="muted" style="font-size:13px">Chưa lưu chi tiết bài làm</span>':nw===0?'<span class="tp g">Đúng hết</span>':`<button class="btn" onclick="histToggle(${x.t})">${open?'Ẩn câu sai':`Xem ${nw} câu sai`}</button>`}</div>
     </div>${open?histDetail(x):''}`; }).join('');
   typeset(box);
 }
