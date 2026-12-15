@@ -1396,14 +1396,26 @@ function gCls2(b){
 }
 
 // Q20: Naive Bayes, likelihood P(x|Label=c). Laplace CHỈ khi đếm bằng 0, k = số giá trị của thuộc tính.
-const NB_VALS={'Sentiment Word':['Happy','Sad','Neutral'],'Emoji':[':)',':(',':|'],'Time of Day':['Morning','Afternoon','Evening']};
-function gNB2(b){
-  const feats=Object.keys(NB_VALS);
-  let rows,ok=false;
-  while(!ok){
-    rows=[]; for(let i=0;i<9;i++){ const r={}; feats.forEach(f=>r[f]=pick(NB_VALS[f])); r.L=pick([0,1]); rows.push(r); }
-    const n1=rows.filter(r=>r.L===1).length; ok = n1>=3 && rows.length-n1>=3;
+// Bộ dữ liệu dạng đề mẫu: 9 mẫu, 3 thuộc tính phân loại (mỗi thuộc tính 3 giá trị), nhãn nhị phân
+const CAT_SETS=[
+ {'Credit Score':['Fair','Excellent','Poor'],'Employment Status':['Employed','Unemployed','Self-Employed'],'Income Level':['High','Low','Medium']},
+ {'Device':['Desktop','Mobile','Tablet'],'Browser':['Chrome','Firefox','Safari'],'Location':['Urban','Rural','Suburban']},
+ {'Outlook':['Sunny','Overcast','Rain'],'Temperature':['Hot','Mild','Cool'],'Humidity':['High','Normal','Low']},
+ {'Sentiment Word':['Happy','Sad','Neutral'],'Emoji':['Smile','Frown','Wink'],'Time of Day':['Morning','Afternoon','Evening']},
+ {'Age Group':['Young','Middle','Senior'],'Education':['HighSchool','Bachelor','Master'],'Marital Status':['Single','Married','Divorced']}
+];
+function catData(minEach){
+  const V=pick(CAT_SETS), feats=Object.keys(V);
+  for(;;){
+    const rows=[]; for(let i=0;i<9;i++){ const r={}; feats.forEach(f=>r[f]=pick(V[f])); r.L=pick([0,1]); rows.push(r); }
+    const n1=rows.filter(r=>r.L===1).length;
+    if(n1<3||9-n1<3) continue;
+    if(feats.some(f=>new Set(rows.map(r=>r[f])).size<minEach)) continue;
+    return {V,feats,rows,tbl:'ID | '+feats.join(' | ')+' | Label\n'+rows.map((r,i)=>`${i+1} | ${feats.map(f=>r[f]).join(' | ')} | ${r.L}`).join('\n')};
   }
+}
+function gNB2(b){
+  const D=catData(2), NB_VALS=D.V, feats=D.feats, rows=D.rows;
   const x={}; feats.forEach(f=>x[f]=pick(NB_VALS[f]));
   const cnt=(c,f,v)=>rows.filter(r=>r.L===c&&r[f]===v).length;
   const Nc=c=>rows.filter(r=>r.L===c).length;
@@ -1411,18 +1423,18 @@ function gNB2(b){
   const lik0=(c,f,v)=>cnt(c,f,v)/Nc(c); // không Laplace
   const lik2=(c,f,v)=>(cnt(c,f,v)+1)/(Nc(c)+NB_VALS[f].length); // Laplace luôn
   const prod=(c,fn)=>feats.reduce((s,f)=>s*fn(c,f,x[f]),1);
-  const tbl='ID | '+feats.join(' | ')+' | Label\n'+rows.map((r,i)=>`${i+1} | ${feats.map(f=>r[f]).join(' | ')} | ${r.L}`).join('\n');
+  const tbl=D.tbl;
   const q=`Cho tập dữ liệu sau:\n${tbl}\n\nVới điểm x = (${feats.map(f=>`${f}=${x[f]}`).join(', ')}).`;
   const c=pick([0,1]);
   if(b===8){
-    const f=feats[0];
+    const f=pick(feats);
     return mc('Q20',b,`${q}\nTính xác suất có điều kiện P(${f}=${x[f]} | Label=${c}) theo Naive Bayes (Chỉ làm trơn Laplace cho xác suất bằng 0: P = 1/(số mẫu của lớp + 3); các xác suất khác giữ tần suất thô.) Làm tròn 3 chữ số.`,f3(lik(c,f,x[f])),[f3(lik0(c,f,x[f])),f3(lik2(c,f,x[f])),f3(Nc(c)/rows.length),f3(lik(1-c,f,x[f]))],`$P(${x[f]}\\mid c=${c})=\\dfrac{${cnt(c,f,x[f])}${cnt(c,f,x[f])===0?'+1':''}}{${Nc(c)}${cnt(c,f,x[f])===0?'+'+NB_VALS[f].length:''}}=${f3(lik(c,f,x[f]))}$${cnt(c,f,x[f])===0?' (đếm bằng 0 nên áp dụng Laplace, k = '+NB_VALS[f].length+')':' (không có đếm 0 nên không dùng Laplace)'}.`);
   }
   const L=prod(c,lik);
-  const det=feats.map(f=>`$P(${x[f]}\\mid c=${c})=${f3(lik(c,f,x[f]))}$`).join(', ');
-  if(b===9) return mc('Q20',b,`${q}\nTính độ hợp lý (likelihood) P(x | Label=${c}) theo Naive Bayes (Chỉ làm trơn Laplace cho xác suất bằng 0: P = 1/(số mẫu của lớp + 3); các xác suất khác giữ tần suất thô.) Làm tròn 3 chữ số.`,f3(L),[f3(prod(c,lik0)),f3(prod(c,lik2)),f3(L*Nc(c)/rows.length),f3(L+0.1)],`${det}. $\\prod_j P(x_j\\mid c)=${f3(L)}$.`);
+  const det=`Lớp Label=${c} có ${Nc(c)} mẫu.\n`+feats.map(f=>{const k=cnt(c,f,x[f]); return `• P(${f}=${x[f]} | Label=${c}) = `+(k===0?`đếm được 0 → làm trơn: 1/(${Nc(c)} + 3) = ${f3(lik(c,f,x[f]))}`:`${k}/${Nc(c)} = ${f3(lik(c,f,x[f]))}`);}).join('\n')+'\n';
+  if(b===9) return mc('Q20',b,`${q}\nTính độ hợp lý (likelihood) P(x | Label=${c}) theo Naive Bayes (Chỉ làm trơn Laplace cho xác suất bằng 0: P = 1/(số mẫu của lớp + 3); các xác suất khác giữ tần suất thô.) Làm tròn 3 chữ số.`,f3(L),[f3(prod(c,lik0)),f3(prod(c,lik2)),f3(L*Nc(c)/rows.length),f3(L+0.1)],`${det}P(x | Label=${c}) = ${feats.map(f=>f3(lik(c,f,x[f]))).join(' × ')} = ${f3(L)}.`);
   const post=prod(c,lik)*Nc(c)/rows.length;
-  return mc('Q20',b,`${q}\nTính P(x | Label=${c})·P(Label=${c}) theo Naive Bayes (Chỉ làm trơn Laplace cho xác suất bằng 0: P = 1/(số mẫu của lớp + 3); các xác suất khác giữ tần suất thô.) Làm tròn 3 chữ số.`,f3(post),[f3(L),f3(prod(c,lik0)*Nc(c)/rows.length),f3(prod(1-c,lik)*Nc(1-c)/rows.length),f3(post+0.05)],`${det}; $P(c)=\\dfrac{${Nc(c)}}{${rows.length}}$. $P(x\\mid c)\\,P(c)=${f3(post)}$.`);
+  return mc('Q20',b,`${q}\nTính P(x | Label=${c})·P(Label=${c}) theo Naive Bayes (Chỉ làm trơn Laplace cho xác suất bằng 0: P = 1/(số mẫu của lớp + 3); các xác suất khác giữ tần suất thô.) Làm tròn 3 chữ số.`,f3(post),[f3(L),f3(prod(c,lik0)*Nc(c)/rows.length),f3(prod(1-c,lik)*Nc(1-c)/rows.length),f3(post+0.05)],`${det}P(Label=${c}) = ${Nc(c)}/${rows.length}.\nP(x | Label=${c})·P(Label=${c}) = ${feats.map(f=>f3(lik(c,f,x[f]))).join(' × ')} × ${Nc(c)}/${rows.length} = ${f3(post)}.`);
 }
 
 // Q22: kNN với bảng 2 chiều (form đề giữa kỳ câu 22)
@@ -1452,25 +1464,31 @@ function gKnn2(b){
   return mc('Q22',b,`Cho tập dữ liệu 2 chiều sau:\n${tbl}\n\nHãy xác định nhãn của điểm x = (${q.x}, ${q.y}) theo thuật toán kNN với độ đo Manhattan và K = 3?`,top,[...L.filter(l=>l!==top).slice(0,2),...extra].slice(0,3),`$d_M=|x_i-${q.x}|+|y_i-${q.y}|$. Ba láng giềng gần nhất: ${byM.slice(0,3).map(p=>`nhãn ${p.c}, $d_M=${p.d}$`).join('; ')}. Đa số là ${top}.`);
 }
 
-// Q24: information gain của thuộc tính Location (form đề giữa kỳ câu 24)
+// Q24: cây quyết định (form đề mẫu: 9 mẫu, 3 thuộc tính)
 function gIG2(b){
-  const DEV=['Desktop','Mobile','Tablet'], LOC=['Urban','Rural','Suburban'];
-  let rows,ok=false;
-  while(!ok){
-    rows=[]; for(let i=0;i<9;i++) rows.push({d:pick(DEV),l:pick(LOC),y:pick([0,1])});
-    const g=LOC.map(v=>rows.filter(r=>r.l===v));
-    ok = rows.filter(r=>r.y===1).length>=3 && rows.filter(r=>r.y===0).length>=3 && g.every(a=>a.length>0);
+  for(let t=0;t<300;t++){
+    const D=catData(3), {V,feats,rows}=D, n=9;
+    const H=(a,c)=>{const s=a+c;let h=0;[a,c].forEach(v=>{if(v>0){const p=v/s;h-=p*Math.log2(p);}});return h;};
+    const n1=rows.filter(r=>r.L===1).length, n0=n-n1, HY=H(n1,n0);
+    const br=f=>V[f].map(v=>{const g=rows.filter(r=>r[f]===v);return {v,n:g.length,a:g.filter(r=>r.L===1).length,c:g.filter(r=>r.L===0).length};}).filter(x=>x.n>0);
+    const HC=f=>br(f).reduce((s,x)=>s+(x.n/n)*H(x.a,x.c),0), IG=f=>HY-HC(f);
+    const ln=(f)=>br(f).map(x=>`• ${f}=${x.v}: ${x.n} mẫu (${x.a} nhãn 1, ${x.c} nhãn 0), H = ${f3(H(x.a,x.c))}${x.a===0||x.c===0?' (nhánh thuần nhất)':''}`).join('\n');
+    const hy=`H(Label): ${n1} mẫu nhãn 1, ${n0} mẫu nhãn 0 → H = −(${n1}/9)·log₂(${n1}/9) − (${n0}/9)·log₂(${n0}/9) = ${f3(HY)}.`;
+    const hc=f=>`H(Label | ${f}) = ${br(f).map(x=>`(${x.n}/9)·${f3(H(x.a,x.c))}`).join(' + ')} = ${f3(HC(f))}.`;
+    const q=`Cho tập dữ liệu sau:\n${D.tbl}\n`;
+    const f=pick(feats);
+    if(b===8) { const it=mc('Q24',b,`${q}Tính entropy H(Label) của tập dữ liệu (làm tròn 2 chữ số).`,f2(HY),[f2(HC(f)),f2(IG(f)),f2(1-HY),f2(HY*Math.LN2)],hy+`\nVì log₂ của tỉ lệ, entropy nhị phân nằm trong [0, 1].`); if(it) return it; continue; }
+    if(b===9) { const it=mc('Q24',b,`${q}Tính lợi thông tin của thuộc tính ${f} khi thuộc tính này được dùng làm tiêu chí phân chia tại một nút (làm tròn 2 chữ số).`,f2(IG(f)),[f2(HC(f)),f2(HY),f2(IG(feats.find(g=>g!==f&&f2(IG(g))!==f2(IG(f)))||f)),f2(HY-br(f).reduce((s,x)=>s+H(x.a,x.c),0)/br(f).length)],`${hy}\nChia theo ${f}:\n${ln(f)}\n${hc(f)}\nIG(${f}) = H(Label) − H(Label | ${f}) = ${f3(HY)} − ${f3(HC(f))} = ${f2(IG(f))}.`); if(it) return it; continue; }
+    if(Math.random()<0.5){
+      const it=mc('Q24',b,`${q}Tính entropy có điều kiện H(Label | ${f}) khi phân chia theo thuộc tính ${f} (làm tròn 2 chữ số). Lưu ý: đây là đại lượng trung gian, chưa phải lợi thông tin.`,f2(HC(f)),[f2(IG(f)),f2(HY),f2(br(f).reduce((s,x)=>s+H(x.a,x.c),0)/br(f).length),f2(br(f).reduce((s,x)=>s+H(x.a,x.c),0))],`Chia theo ${f}:\n${ln(f)}\n${hc(f)}\n(Lợi thông tin sẽ là ${f3(HY)} − ${f3(HC(f))} = ${f2(IG(f))}.)`);
+      if(it) return it; continue;
+    }
+    const ig=feats.map(g=>({g,v:IG(g)})).sort((x,y)=>y.v-x.v);
+    if(ig[0].v-ig[1].v<0.02) continue;
+    const it=mc('Q24',b,`${q}Theo thuật toán ID3, thuộc tính nào được chọn để phân chia tại nút gốc?`,ig[0].g,[...feats.filter(g=>g!==ig[0].g),'Không chia, vì nút gốc đã thuần nhất'],`${hy}\n`+feats.map(g=>`${g}: ${hc(g)} → IG = ${f3(IG(g))}.`).join('\n')+`\nID3 chọn thuộc tính có lợi thông tin lớn nhất: ${ig[0].g}.\n✗ “Không chia…” sai: nút gốc có cả nhãn 0 lẫn nhãn 1 (H(Label) = ${f3(HY)} > 0) nên chưa thuần nhất.`);
+    if(it) return it;
   }
-  const H=(a,bb)=>{const t=a+bb;let h=0;[a,bb].forEach(v=>{if(v>0){const p=v/t;h-=p*Math.log2(p);}});return h;};
-  const n=rows.length, n1=rows.filter(r=>r.y===1).length, n0=n-n1;
-  const HY=H(n1,n0);
-  const HYX=LOC.reduce((s,v)=>{const a=rows.filter(r=>r.l===v&&r.y===1).length, bb=rows.filter(r=>r.l===v&&r.y===0).length; return s+((a+bb)/n)*H(a,bb);},0);
-  const IG=HY-HYX;
-  const tbl='ID | Device | Location | Label\n'+rows.map((r,i)=>`${i+1} | ${r.d} | ${r.l} | ${r.y}`).join('\n');
-  const q=`Cho tập dữ liệu sau:\n${tbl}`;
-  if(b===8) return mc('Q24',b,`${q}\nTính entropy H(Label) của tập dữ liệu (làm tròn 2 chữ số).`,f2(HY),[f2(HYX),f2(IG),f2(HY+HYX),f2(HY*0.5+0.1)],`Có ${n1} mẫu Label=1 và ${n0} mẫu Label=0, $n=${n}$. $H(Y)=-\\sum_k p_k\\log_2 p_k=-\\left(\\dfrac{${n1}}{${n}}\\log_2\\dfrac{${n1}}{${n}}+\\dfrac{${n0}}{${n}}\\log_2\\dfrac{${n0}}{${n}}\\right)=${f2(HY)}$.`);
-  if(b===9) return mc('Q24',b,`${q}\nTính lợi thông tin (information gain) của thuộc tính Location khi dùng làm tiêu chí phân chia tại một nút (làm tròn 2 chữ số).`,f2(IG),[f2(HY),f2(HYX),f2(IG*2),f2(IG+0.05)],`$H(Y)=${f2(HY)}$, $H(Y\\mid X)=${f2(HYX)}$. $IG=H(Y)-H(Y\\mid X)=${f2(HY)}-${f2(HYX)}=${f2(IG)}$.`);
-  return mc('Q24',b,`${q}\nTính entropy có trọng số H(Label | Location) (làm tròn 2 chữ số). Lưu ý: đây là đại lượng trung gian, chưa phải information gain.`,f2(HYX),[f2(IG),f2(HY),f2(HYX+0.05),f2(IG+0.1)],`$H(Y\\mid X)=\\sum_v P(v)\\,H(Y\\mid v)=${f2(HYX)}$. $IG=H(Y)-H(Y\\mid X)=${f2(IG)}$.`);
+  return null;
 }
 
 const CALC_GEN = {reg:gReg2,lin:gGD,log:gLog2,cls:gCls2,nb:gNB2,knn:gKnn2,ig:gIG2,svm:gSvm,km:gKm,db:gDb};
