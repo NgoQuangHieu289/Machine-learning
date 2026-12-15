@@ -357,6 +357,12 @@ body.focus .brand{margin-right:0}
   body.focus main{padding-bottom:calc(20px + env(safe-area-inset-bottom))}
   body.focus .actbar{bottom:env(safe-area-inset-bottom)}
 }
+
+.lockov{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:rgba(8,10,20,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.lockbox{background:var(--card);color:var(--tx);border:1px solid var(--line);border-radius:var(--r);padding:28px;max-width:420px;width:100%;text-align:center;box-shadow:var(--shadow)}
+.lockbox h2{margin:0 0 6px}.lockbox p{margin:0 0 18px;font-size:15px}.lockbox .btn{width:100%}
+body.focus{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.focus input{-webkit-user-select:text;user-select:text}
 </style>
 </head>
 <body>
@@ -453,6 +459,7 @@ body.focus .brand{margin-right:0}
 </section>
 
 </main>
+<div id="lockOv" class="lockov hide"><div class="lockbox"><h2 id="lockT"></h2><p id="lockP" class="muted"></p><button class="btn pri big" id="lockB"></button></div></div>
 
 <script>
 // ===== Mã đề theo đề cương (cau_hoi_thi_HK1.jpg) =====
@@ -1864,8 +1871,26 @@ function qHTML(text){
   return out;
 }
 
-function setFocus(on){ document.body.classList.toggle('focus',!!on); }
 const inFocus=()=>document.body.classList.contains('focus');
+let leaveCount=0, away=false, fsWanted=false;
+function lockShow(t,p,b,fn){ $('lockT').textContent=t; $('lockP').textContent=p; $('lockB').textContent=b; $('lockB').onclick=fn; $('lockOv').classList.remove('hide'); }
+function lockHide(){ $('lockOv').classList.add('hide'); }
+function goFull(){ const el=document.documentElement; if(!el.requestFullscreen) return; fsWanted=true; try{ const r=el.requestFullscreen(); if(r&&r.catch) r.catch(()=>{fsWanted=false;}); }catch(e){ fsWanted=false; } }
+function setFocus(on){
+  document.body.classList.toggle('focus',!!on);
+  if(on){ leaveCount=0; away=false; goFull(); }
+  else { lockHide(); fsWanted=false; if(document.fullscreenElement&&document.exitFullscreen){ try{ document.exitFullscreen().catch(()=>{}); }catch(e){} } }
+}
+function markAway(){ if(!inFocus()||away) return; away=true; leaveCount++; }
+function markBack(){ if(!inFocus()||!away) return; away=false;
+  lockShow('Bạn vừa rời khỏi bài thi','Số lần rời trang: '+leaveCount,'Tiếp tục làm bài',()=>{ lockHide(); if(fsWanted&&!document.fullscreenElement) goFull(); }); }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) markAway(); else markBack(); });
+window.addEventListener('blur',markAway); window.addEventListener('focus',markBack);
+document.addEventListener('fullscreenchange',()=>{ if(inFocus()&&fsWanted&&!document.fullscreenElement&&!away)
+  lockShow('Bài thi cần chạy toàn màn hình','Số lần rời trang: '+leaveCount,'Quay lại toàn màn hình',()=>{ lockHide(); goFull(); }); });
+const isField=t=>t&&t.closest&&t.closest('input,textarea');
+['contextmenu','copy','cut','dragstart','selectstart'].forEach(ev=>document.addEventListener(ev,e=>{ if(inFocus()&&!isField(e.target)) e.preventDefault(); }));
+document.addEventListener('keydown',e=>{ if(inFocus()&&(e.ctrlKey||e.metaKey)&&!isField(e.target)&&'acxpsu'.includes(e.key.toLowerCase())) e.preventDefault(); },true);
 window.addEventListener('beforeunload',e=>{ if(inFocus()){ e.preventDefault(); e.returnValue=''; } });
 function tab(id){
   if(inFocus() && id!=='de' && id!=='mid') return;
@@ -2389,7 +2414,7 @@ function deSubmit(auto){
       <div class="row" style="gap:24px;align-items:center">
         <div class="ring" style="--p:${pct}"><div>${scoreTxt(right,40)}<small>/ 10 điểm · ${right}/40 câu</small></div></div>
         <div style="flex:1;min-width:220px"><h2>${pct>=80?'Rất tốt':pct>=60?'Khá, cần ôn thêm':'Cần ôn lại nhiều hơn'}</h2>
-          <p class="muted">Thời gian ${Math.floor(secs/60)} phút ${secs%60} giây</p>
+          <p class="muted">Thời gian ${Math.floor(secs/60)} phút ${secs%60} giây · Rời trang ${leaveCount} lần</p>
           <p class="muted">${wrong.length?'Câu sai: '+wrong.map(i=>i+1).join(', '):'Đúng hết 40 câu'}</p>
           <div class="row"><button class="btn pri" onclick="startExam()">Làm đề mới</button>${wrong.length?'<button class="btn" onclick="deFilter(\'wrong\')">Xem lại câu sai</button><button class="btn" onclick="goReview()">Luyện lại câu sai</button>':''}</div></div>
       </div>
@@ -2571,7 +2596,7 @@ function miSubmit(auto){
       <div class="row" style="gap:24px;align-items:center">
         <div class="ring" style="--p:${pct}"><div>${scoreTxt(right,mid.length)}<small>/ 10 điểm · ${right}/${mid.length} câu</small></div></div>
         <div style="flex:1;min-width:220px"><h2>${pct>=80?'Rất tốt':pct>=60?'Khá, cần ôn thêm':'Cần ôn lại nhiều hơn'}</h2>
-          <p class="muted">Thời gian ${Math.floor(secs/60)} phút ${secs%60} giây</p>
+          <p class="muted">Thời gian ${Math.floor(secs/60)} phút ${secs%60} giây · Rời trang ${leaveCount} lần</p>
           <p class="muted">${wrong.length?'Câu sai: '+wrong.map(i=>i+1).join(', '):'Đúng hết 25 câu'}</p>
           <div class="row"><button class="btn pri" onclick="startMid()">Làm đề mới</button>${wrong.length?`<button class="btn" onclick="miShow(${wrong[0]})">Xem câu sai đầu tiên</button>`:''}</div></div>
       </div>
