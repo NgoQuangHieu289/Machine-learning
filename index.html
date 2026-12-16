@@ -2370,6 +2370,7 @@ function lgToggleReview(){
   lgReview=!lgReview; lgSum(); lgNext();
 }
 function lgNext(){
+  lgView=-1;
   if(lgReview){
     const w=wrongBank();
     if(!w.length){ lgReview=false; lgSum(); }
@@ -2576,13 +2577,54 @@ function lgRender(keep){
     ${cmBox('lg')}
     <div class="opts" id="lgOpts">${lgCur.o.map((t,i)=>`<button class="opt" onclick="lgAnswer(${i})"><span class="k">${LET[i]}</span><span class="ot">${esc(t)}</span></button>`).join('')}</div>
     <div id="lgFb"></div>
-    <div class="actbar end"><button class="btn" id="lgNextBtn" onclick="lgNext()">Bỏ qua</button></div>`;
+    <div class="actbar ${lgHist.length?'':'end'}">${lgHist.length?`<button class="btn" onclick="lgPrev()">← Câu trước</button>`:''}<button class="btn" id="lgNextBtn" onclick="lgNext()">Bỏ qua</button></div>`;
   typeset(box);
+  box.scrollIntoView({block:'nearest'});
+}
+// ===== Xem lại các câu đã làm trong phiên luyện tập =====
+let lgHist=[], lgView=-1;
+function lgPaint(it,i,pre){
+  const btns=[...document.querySelectorAll('#'+pre+'Opts .opt')];
+  btns.forEach((b,k)=>{ b.disabled=true; if(k===it.a) b.classList.add('ok'); else if(k===i) b.classList.add('bad'); });
+  const right=i===it.a, fb=$(pre+'Fb');
+  fb.innerHTML=`<div class="fb"><b class="${right?'ok':'bad'}">${right?'Đúng rồi!':'Chưa đúng. Đáp án đúng là '+LET[it.a]+'.'}</b> <span>${esc(it.d||it.e)}</span></div>`+guideHTML(it);
+  typeset(fb);
+}
+function lgPrev(){
+  const last=lgAnswered?lgHist.length-2:lgHist.length-1;
+  const idx=lgView>=0?lgView-1:last;
+  if(idx<0) return;
+  lgView=idx; lgShowPast();
+}
+function lgFwd(){
+  const last=lgAnswered?lgHist.length-2:lgHist.length-1;
+  if(lgView<0) return;
+  if(lgView>=last){ lgBackCur(); return; }
+  lgView++; lgShowPast();
+}
+function lgBackCur(){
+  lgView=-1; lgRender(true);
+  if(lgAnswered && lgHist.length){ lgPaint(lgCur,lgHist[lgHist.length-1].sel,'lg'); const nb=$('lgNextBtn'); nb.textContent='Câu tiếp →'; nb.classList.add('pri'); }
+}
+function lgShowPast(){
+  const h=lgHist[lgView], it=h.it, box=$('lgBox');
+  const meta=CODE_BY[it.c]||{ty:it.calc?'TT':'LT'};
+  box.innerHTML=`<div class="revbar"><span>Đang xem lại câu đã làm (${lgView+1}/${lgHist.length})</span><button class="chip" onclick="lgBackCur()">Về câu đang làm</button></div>
+    <div class="qhead"><span class="pill">Câu ${h.n}</span><span class="pill">${it.c==='GK'?'Đề giữa kỳ':esc(it.c)}</span><span class="pill">${LV[it.b]||""}</span><span class="pill ${meta.ty==='TT'?'w':'g'}">${meta.ty==='TT'?'Tính toán':'Lý thuyết'}</span>${it._rev?'<span class="pill r">Ôn lại</span>':''}</div>
+    <div class="qtext">${qHTML(it.q)}</div>
+    <div class="opts" id="lgpOpts">${it.o.map((t,i)=>`<button class="opt"><span class="k">${LET[i]}</span><span class="ot">${esc(t)}</span></button>`).join('')}</div>
+    <div id="lgpFb"></div>
+    <div class="actbar"><button class="btn" onclick="lgPrev()" ${lgView?'':'disabled'}>← Câu trước</button><button class="btn pri" onclick="lgFwd()">Câu sau →</button></div>`;
+  typeset(box);
+  lgPaint(it,h.sel,'lgp');
   box.scrollIntoView({block:'nearest'});
 }
 function lgAnswer(i){
   if(lgAnswered || !lgCur) return;
   lgAnswered=true;
+  lgHist.push({it:lgCur,sel:i,n:lgSes.n+1}); if(lgHist.length>300) lgHist.shift();
+  const ab=document.querySelector('#lgBox .actbar');
+  if(ab && lgHist.length>1 && !ab.querySelector('[onclick="lgPrev()"]')){ ab.classList.remove('end'); ab.insertAdjacentHTML('afterbegin','<button class="btn" onclick="lgPrev()">← Câu trước</button>'); }
   const btns=[...document.querySelectorAll('#lgOpts .opt')];
   btns.forEach((b,k)=>{ b.disabled=true; if(k===lgCur.a) b.classList.add('ok'); else if(k===i) b.classList.add('bad'); });
   const right=i===lgCur.a;
@@ -2605,10 +2647,12 @@ function lgStat(){
   const w=wrongBank().length, rb=$('lgRev');
   rb.textContent = lgReview ? 'Thoát ôn câu sai' : `Ôn câu sai (${w})`; rb.disabled = !lgReview && !w; rb.classList.toggle('on',lgReview);
 }
-function lgReset(){ lgSes={n:0,r:0,streak:0,best:0}; lgStat(); lgNext(); }
+function lgReset(){ lgSes={n:0,r:0,streak:0,best:0}; lgHist=[]; lgView=-1; lgStat(); lgNext(); }
 document.addEventListener('keydown',e=>{
   if(!$('lg').classList.contains('on') || e.target.tagName==='SELECT' || e.ctrlKey||e.metaKey||e.altKey) return;
   const k=e.key.toLowerCase(); const idx='abcd'.indexOf(k) >=0 ? 'abcd'.indexOf(k) : ['1','2','3','4'].indexOf(k);
+  if(e.key==='ArrowLeft'){ e.preventDefault(); lgPrev(); return; }
+  if(lgView>=0){ if(e.key==='Enter'||e.key==='ArrowRight'||e.key===' '){ e.preventDefault(); lgFwd(); } return; }
   if(idx>=0 && lgCur && idx<lgCur.o.length){ lgAnswer(idx); return; }
   if((e.key==='Enter'||e.key==='ArrowRight'||e.key===' ') && lgCur){ e.preventDefault(); lgNext(); }
 });
