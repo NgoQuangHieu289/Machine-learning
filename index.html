@@ -687,6 +687,40 @@ body.focus .foot{display:none}
   .fbottom{flex-direction:column;margin-top:20px}
 }
 @media (prefers-reduced-motion:reduce){.ring>div{opacity:1!important}.ring>svg path{stroke-dashoffset:0!important}.ph h1,.hero h1{background-size:100% 100%!important}.omrpen{display:none}}
+
+/* ===== gợi ý ôn tập ===== */
+.sgsub{margin:2px 0 0;font-size:13.5px}
+.sgempty{padding:14px 0 4px}.sgempty p{margin:0 0 12px;color:var(--mut);max-width:60ch}
+.sgparts{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;margin:14px 0 6px;padding:14px 16px;border-radius:8px;background:var(--soft)}
+.sgparts>div{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px}
+.sgparts span{font-weight:600;font-size:14px}
+.sgparts b{justify-self:end;font-size:14px}.sgparts b.r{color:var(--bad)}.sgparts b.y{color:var(--warn)}.sgparts b.g{color:var(--ok)}
+.sgparts i{grid-column:1/-1;height:6px;border-radius:3px;background:color-mix(in srgb,var(--tx) 10%,transparent);position:relative;overflow:hidden}
+.sgparts i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--bad);border-radius:3px;animation:grow .8s .2s cubic-bezier(.2,.7,.2,1) both}
+.sgparts p{grid-column:1/-1;margin:2px 0 0;font-size:13.5px}
+@keyframes grow{from{width:0}}
+.sglist{display:flex;flex-direction:column;margin-top:8px}
+.sgrow{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.sgrow:last-child{border-bottom:0}
+.sgrank{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--omr);color:var(--omr);display:grid;place-items:center;font-weight:700;font-size:13px}
+.sgrow:first-child .sgrank{background:var(--bad);border-color:var(--bad);color:#fff}
+.sgtitle{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-size:15px;line-height:1.4}
+.sgtitle .tq{color:var(--acc)}
+.sgev{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:5px;font-size:13px;color:var(--mut)}
+.sgbar{width:70px;height:5px;border-radius:3px;background:color-mix(in srgb,var(--tx) 10%,transparent);position:relative;overflow:hidden}
+.sgbar i{position:absolute;inset:0 auto 0 0;width:var(--w);border-radius:3px;animation:grow .8s .3s cubic-bezier(.2,.7,.2,1) both}
+.sgbar.r i{background:var(--bad)}.sgbar.y i{background:var(--warn)}.sgbar.w i{background:color-mix(in srgb,var(--warn) 60%,var(--line))}
+.sgseq{display:inline-flex;gap:3px}
+.sgseq i{width:10px;height:10px;border-radius:50%}
+.sgseq i.ok{background:var(--ok)}.sgseq i.bad{background:var(--bad)}
+.sgmore{margin:8px 0 0;font-size:13.5px}
+@media (max-width:760px){
+  .sgparts{grid-template-columns:1fr;gap:10px}
+  .sgrow{grid-template-columns:26px minmax(0,1fr);row-gap:8px;align-items:start}
+  .sgrank{margin-top:1px}
+  .sgrow .btn{grid-column:2;justify-self:start;min-height:38px;padding:7px 14px}
+}
+@media (prefers-reduced-motion:reduce){.sgparts i::after,.sgbar i{animation:none!important}}
 </style>
 
 </head>
@@ -2567,9 +2601,59 @@ function renderHome(){
     <div class="kpi"><b>${known.length}/${FLASH.length}</b><span>Thẻ đã thuộc</span></div></div><div class="homemast" id="homeMast"></div>`;
   $('heroMeta').innerHTML=`<span><b>${histAll().length}</b> lần thi thử</span><span><b>${w}</b> câu đang chờ ôn lại</span><span><b>${tot.t}</b> câu đã luyện</span>`;
   renderMast();
-  const cs=LS.get('mlq2_code',{});
-  const weak=CODES.map(c=>({c,x:cs[c.c]})).filter(o=>o.x&&o.x.t>=2&&o.x.r/o.x.t<0.8).sort((a,b)=>a.x.r/a.x.t-b.x.r/b.x.t).slice(0,5);
-  $('homeWeak').innerHTML=`<div class="secrow"><h3 style="margin:0">${weak.length?'Chủ đề nên ôn thêm':'Ôn theo chủ đề'}</h3><button class="btn" onclick="tab('ma')">Xem cả 40 chủ đề</button></div>`+(weak.length?weak.map(o=>topicRow(o.c,o.x)).join(''):'');
+  renderSuggest();
+}
+
+// ===== Gợi ý ôn tập từ kết quả thi thử + luyện tập =====
+function suggestData(){
+  const H=LS.get('mlq2_exam',[]).slice(-12), cs=LS.get('mlq2_code',{}), n=H.length;
+  const by={}; CODES.forEach(c=>by[c.c]={c,ew:0,en:0,wsum:0,wtot:0,seq:[]});
+  let ltW=0,ltN=0,ttW=0,ttN=0;
+  H.forEach((h,k)=>{
+    const wt=k>=n-5?1:0.5;                   // 5 đề gần nhất nặng gấp đôi
+    const wrongSet=new Set((h.wrong||[]).map(x=>x.c));
+    CODES.forEach(c=>{
+      const d=by[c.c], bad=wrongSet.has(c.c);
+      d.en++; d.wtot+=wt; if(bad){ d.ew++; d.wsum+=wt; }
+      d.seq.push(bad?0:1);
+      if(c.ty==='TT'){ ttN++; if(bad) ttW++; } else { ltN++; if(bad) ltW++; }
+    });
+  });
+  const L=CODES.map(c=>{
+    const d=by[c.c], p=cs[c.c], er=d.wtot?d.wsum/d.wtot:null, pr=p&&p.t>=2?1-p.r/p.t:null;
+    let score=er!==null&&pr!==null?0.65*er+0.35*pr:(er!==null?er:pr);
+    if(score===null) return null;
+    const last2=d.seq.slice(-2), rep=last2.length===2&&!last2[0]&&!last2[1];
+    if(rep) score+=0.15;
+    return {...d,p,er,pr,score,rep,seq:d.seq.slice(-5)};
+  }).filter(o=>o&&o.score>=0.25&&(o.ew>0||(o.p&&o.p.t-o.p.r>=1))).sort((a,b)=>b.score-a.score||b.ew-a.ew);
+  return {n,L,lt:ltN?ltW/ltN:null,tt:ttN?ttW/ttN:null,practiced:Object.values(cs).reduce((a,x)=>a+(x.t||0),0)};
+}
+function renderSuggest(){
+  const box=$('homeWeak'); if(!box) return;
+  const D=suggestData();
+  const head=`<div class="secrow"><div><h3 style="margin:0">Gợi ý ôn tập</h3><p class="muted sgsub">${D.n||D.practiced?`Dựa trên ${D.n} lần thi thử${D.practiced?` và ${D.practiced} câu luyện tập`:''} của bạn`:'Gợi ý sẽ có sau khi bạn làm bài'}</p></div><button class="btn" onclick="tab('ma')">Xem cả 40 chủ đề</button></div>`;
+  if(!D.n && !D.practiced){
+    box.innerHTML=head+`<div class="sgempty"><p>Làm một đề thi thử, web sẽ xem bạn sai nhiều ở chủ đề nào và gợi ý phần cần ôn trước.</p><button class="btn pri" onclick="tab('thi')">Làm đề thi thử</button></div>`; return;
+  }
+  const part=(D.lt!==null&&D.n)?`<div class="sgparts">
+      <div><span>Lý thuyết</span><b class="${D.lt>.3?'r':D.lt>.15?'y':'g'}">sai ${Math.round(D.lt*100)}%</b><i style="--w:${Math.round(D.lt*100)}%"></i></div>
+      <div><span>Tính toán</span><b class="${D.tt>.3?'r':D.tt>.15?'y':'g'}">sai ${Math.round(D.tt*100)}%</b><i style="--w:${Math.round(D.tt*100)}%"></i></div>
+      <p class="muted">${D.tt!==null&&D.lt!==null?(D.tt-D.lt>.08?'Bạn mất điểm ở phần tính toán nhiều hơn. Nên luyện lại cách giải từng dạng bài.':D.lt-D.tt>.08?'Bạn mất điểm ở phần lý thuyết nhiều hơn. Nên đọc lại lời giải các câu sai.':'Hai phần sai gần bằng nhau.'):''}</p></div>`:'';
+  if(!D.L.length){
+    box.innerHTML=head+part+`<div class="sgempty"><p>Chưa có chủ đề nào bị sai nhiều. Bạn làm thêm đề để web có đủ dữ liệu, hoặc ôn các chủ đề chưa luyện ở mục 40 chủ đề.</p></div>`; return;
+  }
+  const top=D.L.slice(0,5);
+  const rows=top.map((o,k)=>{
+    const ev=[]; if(o.en) ev.push(`Sai ${o.ew}/${o.en} lần thi`); if(o.p&&o.p.t) ev.push(`luyện đúng ${Math.round(100*o.p.r/o.p.t)}%`);
+    const dots=o.seq.length?`<span class="sgseq" title="Kết quả ở ${o.seq.length} lần thi gần nhất">${o.seq.map(v=>`<i class="${v?'ok':'bad'}"></i>`).join('')}</span>`:'';
+    const lvl=o.score>=.6?'r':o.score>=.4?'y':'w';
+    return `<div class="sgrow"><span class="sgrank">${k+1}</span>
+      <div class="sgmain"><div class="sgtitle"><b class="tq">${esc(o.c.c)}</b><span>${esc(cap(o.c.t))}</span>${o.rep?'<span class="pill r">Sai lặp lại</span>':''}</div>
+      <div class="sgev"><span class="sgbar ${lvl}"><i style="--w:${Math.min(100,Math.round(o.score*100))}%"></i></span><span>${ev.join(', ')}</span>${dots}</div></div>
+      <button class="btn" onclick="mapPractice('${o.c.c}')">Ôn chủ đề này</button></div>`;
+  }).join('');
+  box.innerHTML=head+part+`<div class="sglist">${rows}</div>`+(D.L.length>5?`<p class="muted sgmore">Còn ${D.L.length-5} chủ đề khác cũng nên xem lại, có trong mục 40 chủ đề.</p>`:'');
 }
 function mastHTML(){
   const cs=LS.get('mlq2_code',{}); let n={g:0,y:0,r:0,n:0};
@@ -3210,6 +3294,7 @@ function deBar(){
   deDots();
 }
 function deSubmit(auto){
+  if(examDone) return;
   const answered=exam.filter(x=>x.sel>=0).length;
   if(answered<exam.length && !deWarn && !auto){ deWarn=true; $('deCount').textContent=`Còn ${exam.length-answered} câu chưa chọn. Bấm Nộp bài lần nữa để nộp.`; $('deCount').style.color='var(--warn)'; return; }
   deWarn=false; examDone=true; clearInterval(examTimer); setFocus(false);
@@ -3397,6 +3482,7 @@ function miBar(){
   miDots();
 }
 function miSubmit(auto){
+  if(midDone) return;
   const answered=mid.filter(x=>x.sel>=0).length;
   if(answered<mid.length && !midWarn && !auto){ midWarn=true; $('miCount').textContent=`Còn ${mid.length-answered} câu chưa chọn. Bấm Nộp bài lần nữa để nộp.`; $('miCount').style.color='var(--warn)'; return; }
   midWarn=false; midDone=true; clearInterval(midTimer); setFocus(false); $('miCount').style.color='';
