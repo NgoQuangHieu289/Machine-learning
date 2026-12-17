@@ -543,8 +543,8 @@ nav button:hover:not(.on){background:color-mix(in srgb,var(--tx) 5%,transparent)
 .ring>svg{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);overflow:visible}
 .ring>svg path{fill:none;stroke:var(--bad);stroke-width:3.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s .25s cubic-bezier(.5,0,.3,1) forwards}
 @keyframes draw{to{stroke-dashoffset:0}}
-.ring>div{opacity:0;animation:write .5s 1s ease-out forwards}
-@keyframes write{from{opacity:0;transform:translateY(4px) scale(.9)}to{opacity:1;transform:none}}
+.ring>div{opacity:0;animation:scorein .5s 1s ease-out forwards}
+@keyframes scorein{from{opacity:0;transform:translateY(4px) scale(.9)}to{opacity:1;transform:none}}
 /* thẻ ghi nhớ trượt sang khi đổi thẻ */
 .scene.in.r{animation:cardr .38s cubic-bezier(.2,.7,.2,1)}
 .scene.in.l{animation:cardl .38s cubic-bezier(.2,.7,.2,1)}
@@ -686,6 +686,7 @@ body.focus .foot{display:none}
   .fbrand{grid-column:1/-1}
   .fbottom{flex-direction:column;margin-top:20px}
 }
+@media (prefers-reduced-motion:reduce){.ring>div{opacity:1!important}.ring>svg path{stroke-dashoffset:0!important}.ph h1,.hero h1{background-size:100% 100%!important}.omrpen{display:none}}
 </style>
 
 </head>
