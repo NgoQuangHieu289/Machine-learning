@@ -10,6 +10,8 @@
 <meta name="claude:search" content="Ứng dụng ôn thi môn Học máy cuối kỳ: thi thử đề 40 câu 60 phút và đề giữa kỳ 25 câu có chấm điểm, luyện tập từng câu theo 40 chủ đề với ba mức độ, ôn lại câu đã sai và thẻ ghi nhớ lý thuyết. Ngân hàng hơn 4.000 câu trắc nghiệm lý thuyết và bài tính có bảng số liệu. Giao diện sáng tối, tối ưu cho điện thoại. Còn gọi là quiz ML, đề thi thử, flashcard.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#E7EBF0">
+<meta name="author" content="Ngô Quang Hiếu">
+<meta name="description" content="Trang ôn thi trắc nghiệm môn Học máy cuối kỳ: luyện tập, thi thử 40 câu, thẻ ghi nhớ. Tác giả: Ngô Quang Hiếu.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Patrick+Hand&display=swap&subset=vietnamese" rel="stylesheet">
 <style>
@@ -493,7 +495,7 @@ main>.tab{max-width:920px;margin:0 auto}
 @keyframes omrloop{0%{background:transparent;border-color:var(--omr);color:var(--omr);transform:scale(1)}6%{transform:scale(1.18)}10%,82%{background:var(--graph);border-color:var(--graph);color:transparent;transform:scale(1)}92%,100%{background:transparent;border-color:var(--omr);color:var(--omr)}}
 .omr i:not(.f){color:var(--omr)}
 /* thanh chọn trang trượt theo mục đang mở */
-nav{position:relative}
+@media (min-width:761px){nav{position:relative}}
 nav button{position:relative;z-index:1;transition:color .2s}
 nav button.on{background:transparent}
 nav button.on::before{display:none}
@@ -663,6 +665,27 @@ nav button.on .ic-ma circle,nav button:hover .ic-ma circle,.phi .ic-ma circle{an
 @media (max-width:1080px){.omrpen{display:none}}
 @media (max-width:760px){.ph{gap:12px}.phi{width:46px;height:46px}.phi .ic{width:22px;height:22px}}
 @keyframes omrloop{0%,9%{background:transparent;border-color:var(--omr);color:var(--omr);transform:scale(1)}11%{background:color-mix(in srgb,var(--graph) 55%,transparent);transform:scale(1.15)}13%,82%{background:var(--graph);border-color:var(--graph);color:transparent;transform:scale(1)}92%,100%{background:transparent;border-color:var(--omr);color:var(--omr)}}
+
+/* ===== chân trang ===== */
+.foot{max-width:920px;margin:48px auto 0;padding:28px 0 0;border-top:1px solid var(--line);color:var(--mut);font-size:14px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,.8fr) minmax(0,1fr);gap:28px}
+.fname{display:flex;align-items:center;gap:10px;color:var(--tx);font-size:16px;margin-bottom:8px}
+.fname .logo{width:32px;height:32px;font-size:11.5px;animation:none}
+.fbrand p{margin:0;max-width:42ch;line-height:1.6}
+.fcol{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.fcol h4{margin:0 0 4px;color:var(--tx);font-size:14px;font-weight:700}
+.fcol button,.fcol a{background:none;border:0;padding:2px 0;color:var(--mut);font:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:7px}
+.fcol button:hover,.fcol a:hover{color:var(--acc)}
+.fcol a svg{width:15px;height:15px}
+.fauthor{font-family:var(--hand);font-size:22px;line-height:1.2;color:var(--acc);margin:-2px 0 2px}
+.fbottom{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px 20px;margin-top:26px;padding:16px 0 4px;border-top:1px dashed var(--line);font-size:13px}
+body.focus .foot{display:none}
+@media (max-width:760px){
+  .foot{margin-top:30px;padding-top:22px}
+  .fgrid{grid-template-columns:1fr 1fr;gap:22px 16px}
+  .fbrand{grid-column:1/-1}
+  .fbottom{flex-direction:column;margin-top:20px}
+}
 </style>
 
 </head>
@@ -775,6 +798,31 @@ nav button.on .ic-ma circle,nav button:hover .ic-ma circle,.phi .ic-ma circle{an
   </div>
 </section>
 
+<footer class="foot" id="siteFoot">
+  <div class="fgrid">
+    <div class="fbrand">
+      <div class="fname"><span class="logo">MC</span><b>Ôn thi Học máy</b></div>
+      <p>Trang ôn tập trắc nghiệm môn Học máy cuối kỳ cho lớp 02VC: luyện từng chủ đề, thi thử 40 câu như đề thật và ôn lại câu đã sai.</p>
+    </div>
+    <div class="fcol">
+      <h4>Ôn tập</h4>
+      <button onclick="tab('lg');scrollTo(0,0)">Luyện tập</button>
+      <button onclick="tab('thi');scrollTo(0,0)">Thi thử</button>
+      <button onclick="tab('fc');scrollTo(0,0)">Thẻ ghi nhớ</button>
+      <button onclick="tab('ma');scrollTo(0,0)">40 chủ đề</button>
+    </div>
+    <div class="fcol">
+      <h4>Tác giả</h4>
+      <span class="fauthor">Ngô Quang Hiếu</span>
+      <a href="https://github.com/NgoQuangHieu289" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.26.45-2.28 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.83 1.19 3.09 0 4.41-2.69 5.38-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>NgoQuangHieu289</a>
+      <a href="https://github.com/NgoQuangHieu289/Machine-learning" target="_blank" rel="noopener">Mã nguồn trang web</a>
+    </div>
+  </div>
+  <div class="fbottom">
+    <span>© 2026 Ngô Quang Hiếu. Bảo lưu mọi quyền.</span>
+    <span>Kết quả làm bài chỉ lưu trên trình duyệt của bạn.</span>
+  </div>
+</footer>
 </main>
 </div>
 <div id="lockOv" class="lockov hide"><div class="lockbox"><h2 id="lockT"></h2><p id="lockP" class="muted"></p><button class="btn pri big" id="lockB"></button></div></div>
