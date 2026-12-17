@@ -414,6 +414,66 @@ body.focus #focusTag{display:inline-flex}
   body.focus .actbar{bottom:env(safe-area-inset-bottom)}
   .sticky{position:static}
 }
+
+/* ===== vòng 2 ===== */
+/* nền giấy ô ly rất mờ ở vùng làm bài */
+.app>main{background-image:linear-gradient(color-mix(in srgb,var(--acc) 5%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--acc) 5%,transparent) 1px,transparent 1px);background-size:24px 24px;background-attachment:local}
+.app{background:var(--bg)}
+main{max-width:none;margin:0}
+main>.tab{max-width:920px;margin:0 auto}
+/* tiêu đề trang */
+.ph{margin:2px 0 18px}
+.ph h1{font-size:30px;margin:0 0 4px;letter-spacing:-.02em}
+.ph p{margin:0;color:var(--mut);font-size:15.5px;max-width:62ch}
+/* tiến độ 40 chủ đề: một cột ô tròn như phiếu */
+.mast{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;justify-items:center}
+.mast button{width:16px;height:16px;padding:0;border-radius:50%;border:1.5px solid var(--omr);background:transparent;cursor:pointer}
+.mast button.g{background:var(--ok);border-color:var(--ok)}
+.mast button.y{background:var(--warn);border-color:var(--warn)}
+.mast button.r{background:var(--bad);border-color:var(--bad)}
+.mast button:hover{transform:scale(1.25)}
+.mastbox{padding:14px 12px 12px;border:1px solid var(--line);border-radius:8px;margin:0 2px}
+.mastbox h4{margin:0 0 2px;font-size:13.5px;font-weight:700}
+.mastbox p{margin:0 0 10px;font-size:12.5px;color:var(--mut);line-height:1.45}
+.mastleg{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:10px;font-size:11.5px;color:var(--mut)}
+.mastleg i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:0}
+.mastleg .g{background:var(--ok)}.mastleg .y{background:var(--warn)}.mastleg .r{background:var(--bad)}.mastleg .n{border:1.5px solid var(--omr);width:9px;height:9px}
+.homemast{margin-top:18px;padding-top:16px;border-top:1px solid var(--line);display:none}
+.homemast .mast{grid-template-columns:repeat(20,1fr);gap:8px}
+.homemast .mast button{width:18px;height:18px}
+/* trang chủ: phiếu đề thi */
+.hero{position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:repeating-linear-gradient(90deg,var(--graph) 0 14px,transparent 14px 26px);opacity:.85}
+.hero h1{font-size:38px}
+.herometa{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:18px;font-size:14px;color:var(--mut)}
+.herometa b{color:var(--tx);font-weight:700;font-variant-numeric:tabular-nums}
+.act{transition:border-color .15s,background .15s}
+.act:not(.pri):hover:not(:disabled) .ai{border-color:var(--acc);background:var(--soft)}
+/* thi: phiếu trả lời đặt cạnh đề trên màn hình rộng */
+@media (min-width:1180px){
+  body.focus main>.tab,#de.on,#mid.on{max-width:1220px}
+  #deBox:not(.hide),#miBox:not(.hide){display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:0 22px;align-items:start}
+  #deBox>.detop,#miBox>.detop{grid-column:2;grid-row:1/span 2;position:sticky;top:24px;margin:0}
+  #deQ,#miQ,#deResult,#miResult{grid-column:1}
+  #deResult,#miResult{grid-row:2}
+  .detop .row.sp{flex-direction:column;align-items:flex-start;gap:8px}
+  .detop .pill.timer{font-size:22px;padding:6px 14px;width:100%;justify-content:center}
+  .detop details>summary{margin-top:4px}
+  .detop .grid-dots{grid-template-columns:repeat(5,1fr);max-height:none}
+}
+.detop details>summary{font-size:15px}
+@media (max-width:1080px){.homemast .mast{grid-template-columns:repeat(10,1fr)}}
+@media (max-width:760px){
+  .ph{margin:2px 2px 12px}.ph h1{font-size:23px}.ph p{font-size:14.5px}
+  .mastbox{display:none}
+  .homemast{display:block}
+  .homemast .mast{grid-template-columns:repeat(10,1fr);gap:9px}
+  .homemast .mast button{width:20px;height:20px}
+  .hero h1{font-size:27px}
+  .herometa{gap:6px 16px;margin-top:12px}
+  .app>main{background-size:20px 20px}
+}
+@media (min-width:761px) and (max-width:1080px){.homemast{display:block}.mastbox{display:none}}
 </style>
 
 </head>
@@ -428,6 +488,7 @@ body.focus #focusTag{display:inline-flex}
       <button data-t="fc" onclick="tab('fc')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="14" height="12" rx="1.5"/><path d="M7 4h12.5A1.5 1.5 0 0 1 21 5.5V15"/><path d="M6 11h8M6 14.5h5"/></svg></span><span class="nl">Thẻ ghi nhớ</span></button>
       <button data-t="ma" onclick="tab('ma')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1.2"/><circle cx="4.5" cy="12" r="1.2"/><circle cx="4.5" cy="18" r="1.2"/></svg></span><span class="nl">Chủ đề</span></button>
     </nav>
+    <div class="mastbox" id="sideMastBox"></div>
     <div class="sidefoot">
       <span class="pill timer" id="focusTag">Đang làm bài</span>
       <button class="iconbtn" id="themeBtn" onclick="toggleTheme()" title="Đổi giao diện sáng/tối"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span class="tl">Giao diện tối</span></button>
@@ -440,6 +501,7 @@ body.focus #focusTag{display:inline-flex}
     <div>
       <h1>Ôn thi Học máy cuối kỳ</h1>
       <p>Đề gồm 40 câu trắc nghiệm, làm trong 60 phút: 30 câu lý thuyết và 10 câu tính toán có bảng số liệu.</p>
+      <div class="herometa" id="heroMeta"></div>
     </div>
     <div class="omr" aria-hidden="true">
       <div><span>1</span><i>A</i><i>B</i><i class="f">C</i><i>D</i></div>
@@ -455,6 +517,7 @@ body.focus #focusTag{display:inline-flex}
 </section>
 
 <section class="tab" id="lg">
+  <div class="ph"><h1>Luyện tập</h1><p>Chọn chủ đề và mức độ, trả lời từng câu rồi xem lời giải ngay. Câu làm sai được lưu lại để ôn.</p></div>
   <div class="card lgfilter">
     <div class="ctls">
       <label class="ctl"><span>Chủ đề</span><select id="lgCode" onchange="lgCodeChange()"></select></label>
@@ -471,6 +534,7 @@ body.focus #focusTag{display:inline-flex}
 </section>
 
 <section class="tab" id="thi">
+  <div class="ph"><h1>Thi thử</h1><p>Làm đề như thi thật: có đồng hồ, khóa màn hình khi làm bài, nộp xong mới biết điểm.</p></div>
   <div class="exgrid" id="thiBox"></div>
   <div class="card" id="histBox" style="margin-top:16px"></div>
 </section>
@@ -486,6 +550,7 @@ body.focus #focusTag{display:inline-flex}
 </section>
 
 <section class="tab" id="fc">
+  <div class="ph"><h1>Thẻ ghi nhớ</h1><p>Lật thẻ để xem đáp án. Đánh dấu thẻ đã thuộc để lần sau chỉ ôn những thẻ còn lại.</p></div>
   <div class="card">
     <div class="row sp">
       <div class="row">
@@ -514,9 +579,9 @@ body.focus #focusTag{display:inline-flex}
 </section>
 
 <section class="tab" id="ma">
+  <div class="ph"><h1>40 chủ đề trong đề thi</h1><p>Mỗi câu trong đề ứng với một chủ đề. Bấm vào chủ đề để luyện riêng phần đó.</p></div>
   <div class="card">
-    <div class="secrow"><h2 style="margin:0">40 chủ đề trong đề thi</h2><div class="seg" id="maType"></div></div>
-    <input id="maQ" class="search" placeholder="Tìm chủ đề…" oninput="renderMap()">
+    <div class="secrow"><input id="maQ" class="search" placeholder="Tìm theo mã hoặc tên chủ đề" oninput="renderMap()" style="flex:1;min-width:200px;margin:0"><div class="seg" id="maType"></div></div>
     <div id="maTable"></div>
   </div>
 </section>
@@ -2204,6 +2269,7 @@ function tab(id){
   if(id==='thi') renderThi();
   if(id==='ma') renderMap();
   if(id==='lg') lgStat();
+  renderMast();
   window.scrollTo({top:0,behavior:'smooth'});
 }
 const LV={8:'Cơ bản',9:'Vận dụng',10:'Nâng cao'};
@@ -2246,10 +2312,24 @@ function renderHome(){
   $('homeStats').innerHTML=`<div class="secrow"><h3 style="margin:0">Kết quả của bạn</h3>${histAll().length?`<button class="btn" onclick="tab('thi');setTimeout(()=>$('histBox').scrollIntoView({behavior:'smooth'}),60)">Xem lịch sử làm bài</button>`:''}</div><div class="kpis">
     <div class="kpi"><b>${last?scoreTxt(last.right,last.total):'—'}</b><span>Điểm thi thử gần nhất</span></div>
     <div class="kpi"><b>${tot.t?Math.round(100*tot.r/tot.t)+'%':'—'}</b><span>Đúng khi luyện tập</span></div>
-    <div class="kpi"><b>${known.length}/${FLASH.length}</b><span>Thẻ đã thuộc</span></div></div>`;
+    <div class="kpi"><b>${known.length}/${FLASH.length}</b><span>Thẻ đã thuộc</span></div></div><div class="homemast" id="homeMast"></div>`;
+  $('heroMeta').innerHTML=`<span><b>${histAll().length}</b> lần thi thử</span><span><b>${w}</b> câu đang chờ ôn lại</span><span><b>${tot.t}</b> câu đã luyện</span>`;
+  renderMast();
   const cs=LS.get('mlq2_code',{});
   const weak=CODES.map(c=>({c,x:cs[c.c]})).filter(o=>o.x&&o.x.t>=2&&o.x.r/o.x.t<0.8).sort((a,b)=>a.x.r/a.x.t-b.x.r/b.x.t).slice(0,5);
   $('homeWeak').innerHTML=`<div class="secrow"><h3 style="margin:0">${weak.length?'Chủ đề nên ôn thêm':'Ôn theo chủ đề'}</h3><button class="btn" onclick="tab('ma')">Xem cả 40 chủ đề</button></div>`+(weak.length?weak.map(o=>topicRow(o.c,o.x)).join(''):'');
+}
+function mastHTML(){
+  const cs=LS.get('mlq2_code',{}); let n={g:0,y:0,r:0,n:0};
+  const dots=CODES.map(c=>{ const x=cs[c.c], p=x&&x.t?x.r/x.t:null, k=p===null?'n':p>=.8?'g':p>=.5?'y':'r'; n[k]++;
+    return `<button class="${k}" title="${esc(c.c)}: ${esc(cap(c.t))}${p===null?' (chưa làm)':' (đúng '+Math.round(p*100)+'%)'}" aria-label="${esc(c.c)}" onclick="mapPractice('${c.c}')"></button>`; }).join('');
+  return {dots,n};
+}
+function renderMast(){
+  const {dots,n}=mastHTML();
+  const leg=`<div class="mastleg"><span><i class="g"></i>Vững ${n.g}</span><span><i class="y"></i>Tạm ${n.y}</span><span><i class="r"></i>Yếu ${n.r}</span><span><i class="n"></i>Chưa làm ${n.n}</span></div>`;
+  const sb=$('sideMastBox'); if(sb) sb.innerHTML=`<h4>Tiến độ 40 chủ đề</h4><p>Mỗi ô là một chủ đề. Bấm để luyện.</p><div class="mast">${dots}</div>${leg}`;
+  const hm=$('homeMast'); if(hm) hm.innerHTML=`<div class="secrow"><h3>Tiến độ 40 chủ đề</h3></div><div class="mast">${dots}</div>${leg}`;
 }
 function topicRow(c,x){
   const pct=x&&x.t?x.r/x.t:null, cls=pct===null?'n':pct>=.8?'g':pct>=.5?'y':'r';
@@ -2691,7 +2771,7 @@ function lgAnswer(i){
   const cs=LS.get('mlq2_code',{}); const ck=lgCur.c; cs[ck]=cs[ck]||{r:0,t:0}; cs[ck].t++; if(right) cs[ck].r++; LS.set('mlq2_code',cs);
   lgSes.n++; if(right){ lgSes.r++; lgSes.streak++; lgSes.best=Math.max(lgSes.best,lgSes.streak); if(lgSes.streak===3) toast('🔥 3 câu đúng liên tiếp!'); else if(lgSes.streak===5) { toast('⚡ 5 câu liên tiếp, tuyệt vời!'); confetti(40);} else if(lgSes.streak===10){ toast('🏆 10 câu liên tiếp!'); confetti(90);} } else lgSes.streak=0;
   if(right){ if(lgCur._rev) wrongDel(lgCur); } else wrongAdd(lgCur);
-  lgStat();
+  lgStat(); renderMast();
 }
 function lgStat(){
   $('lgBar').style.width = lgSes.n? Math.round(100*lgSes.r/lgSes.n)+'%' : '0%'; $('lgBar').parentElement.classList.toggle('hide',!lgSes.n);
@@ -2826,7 +2906,7 @@ function deRender(){
       <div class="row sp"><b id="deCount"></b><span class="pill timer" id="deTimeW">Còn <span id="deTime">60:00</span></span></div>
       <div class="bar"><i id="deBar"></i></div>
       <div class="bar tbar"><i id="deTimeBar" style="width:100%"></i></div>
-      <details id="dePal"><summary>Danh sách câu</summary><div class="dots grid-dots" id="deDots">${exam.map((x,i)=>`<button class="dot" id="dd${i}" onclick="deGo(${i})">${i+1}</button>`).join('')}</div></details>
+      <details id="dePal" ${innerWidth>=1180?'open':''}><summary>Phiếu trả lời</summary><div class="dots grid-dots" id="deDots">${exam.map((x,i)=>`<button class="dot" id="dd${i}" onclick="deGo(${i})">${i+1}</button>`).join('')}</div></details>
     </div>
     <div class="card" id="deQ"></div>
     <div id="deResult"></div>`;
@@ -3020,7 +3100,7 @@ function miRender(){
       <div class="row sp"><b id="miCount"></b><span class="pill timer" id="miTimeW">Còn <span id="miTime">30:00</span></span></div>
       <div class="bar"><i id="miBar"></i></div>
       <div class="bar tbar"><i id="miTimeBar" style="width:100%"></i></div>
-      <details id="miPal"><summary>Danh sách câu</summary><div class="dots grid-dots">${mid.map((x,i)=>`<button class="dot" id="md${i}" onclick="miShow(${i})">${i+1}</button>`).join('')}</div></details>
+      <details id="miPal" ${innerWidth>=1180?'open':''}><summary>Phiếu trả lời</summary><div class="dots grid-dots">${mid.map((x,i)=>`<button class="dot" id="md${i}" onclick="miShow(${i})">${i+1}</button>`).join('')}</div></details>
     </div>
     <div class="card" id="miQ"></div>
     <div id="miResult"></div>`;
