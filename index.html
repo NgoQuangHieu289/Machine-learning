@@ -474,6 +474,88 @@ main>.tab{max-width:920px;margin:0 auto}
   .app>main{background-size:20px 20px}
 }
 @media (min-width:761px) and (max-width:1080px){.homemast{display:block}.mastbox{display:none}}
+
+/* ===== vòng 3: chuyển động ===== */
+/* chuyển trang: nội dung lần lượt hiện lên */
+@keyframes pagein{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.tab.on>*{animation:pagein .45s cubic-bezier(.2,.7,.2,1) both}
+.tab.on>*:nth-child(2){animation-delay:.05s}.tab.on>*:nth-child(3){animation-delay:.1s}.tab.on>*:nth-child(4){animation-delay:.15s}.tab.on>*:nth-child(5){animation-delay:.2s}
+.acts>.act{animation:pagein .45s cubic-bezier(.2,.7,.2,1) both}
+.acts>.act:nth-child(2){animation-delay:.08s}.acts>.act:nth-child(3){animation-delay:.14s}.acts>.act:nth-child(4){animation-delay:.2s}
+/* bút dạ quang quét dưới tiêu đề */
+.ph h1,.hero h1{display:inline;-webkit-box-decoration-break:clone;box-decoration-break:clone;background:linear-gradient(transparent 60%,color-mix(in srgb,var(--hl) 80%,transparent) 60%,color-mix(in srgb,var(--hl) 80%,transparent) 90%,transparent 90%) no-repeat 0 0/0% 100%;animation:hl .8s .25s cubic-bezier(.6,0,.2,1) forwards;padding:0 2px}
+[data-theme=dark] .ph h1,[data-theme=dark] .hero h1{background-image:linear-gradient(transparent 62%,color-mix(in srgb,var(--hl) 95%,transparent) 62%,color-mix(in srgb,var(--hl) 95%,transparent) 92%,transparent 92%)}
+@keyframes hl{to{background-size:100% 100%}}
+.ph p{margin-top:8px}.hero p{margin-top:14px}
+/* phiếu ở trang chủ: bút chì tô lần lượt rồi tẩy, lặp lại */
+.omr i.f{animation:omrloop 7s ease-in-out infinite both}
+.omr>div:nth-child(1) i.f{animation-delay:.3s}.omr>div:nth-child(2) i.f{animation-delay:.7s}.omr>div:nth-child(3) i.f{animation-delay:1.1s}.omr>div:nth-child(4) i.f{animation-delay:1.5s}.omr>div:nth-child(5) i.f{animation-delay:1.9s}
+@keyframes omrloop{0%{background:transparent;border-color:var(--omr);color:var(--omr);transform:scale(1)}6%{transform:scale(1.18)}10%,82%{background:var(--graph);border-color:var(--graph);color:transparent;transform:scale(1)}92%,100%{background:transparent;border-color:var(--omr);color:var(--omr)}}
+.omr i:not(.f){color:var(--omr)}
+/* thanh chọn trang trượt theo mục đang mở */
+nav{position:relative}
+nav button{position:relative;z-index:1;transition:color .2s}
+nav button.on{background:transparent}
+nav button.on::before{display:none}
+.navind{position:absolute;left:0;top:0;width:100%;height:42px;border-radius:8px;background:var(--soft);transition:transform .35s cubic-bezier(.3,1.3,.5,1),height .2s;z-index:0;pointer-events:none}
+.navind::before{content:"";position:absolute;left:-16px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--acc)}
+nav button:hover:not(.on){background:color-mix(in srgb,var(--tx) 5%,transparent)}
+.act .ai svg{transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.act:hover:not(:disabled) .ai svg{transform:rotate(-12deg) scale(1.08)}
+.btn,.chip,.seg button,.dot,.opt{transition:transform .12s,background .15s,border-color .15s,color .15s,box-shadow .15s}
+.btn:active:not(:disabled),.chip:active:not(:disabled),.seg button:active{transform:scale(.96)}
+/* câu hỏi mới: các lựa chọn lần lượt trượt vào */
+@keyframes optin{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+#lgBox .qtext,#deQ .qtext,#miQ .qtext{animation:pagein .3s both}
+#lgBox .opts>.opt,#deQ .opts>.opt,#miQ .opts>.opt{animation:optin .32s cubic-bezier(.2,.7,.2,1) both}
+.opts>.opt:nth-child(1){animation-delay:.04s}.opts>.opt:nth-child(2){animation-delay:.08s}.opts>.opt:nth-child(3){animation-delay:.12s}.opts>.opt:nth-child(4){animation-delay:.16s}
+/* tô ô: chì lan từ tâm ra */
+.opt .k{position:relative}
+.opt.sel .k,.opt.ok .k,.opt.bad .k{background:transparent!important;color:#fff;animation:fill .3s ease-out both}
+.opt.sel .k{box-shadow:inset 0 0 0 16px var(--graph);color:var(--card)}
+.opt.ok .k{box-shadow:inset 0 0 0 16px var(--ok)}
+.opt.bad .k{box-shadow:inset 0 0 0 16px var(--bad)}
+@keyframes fill{from{box-shadow:inset 0 0 0 0 transparent}}
+.opt.ok .k::after{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--ok);animation:ripple .7s ease-out forwards;pointer-events:none}
+@keyframes ripple{from{transform:scale(1);opacity:.9}to{transform:scale(2.3);opacity:0}}
+/* đúng: dấu tích tự vẽ; sai: bút đỏ gạch ngang */
+.opt.ok{animation:pop .4s}
+.opt.ok::after{content:"";position:absolute;right:22px;top:50%;width:9px;height:17px;border-right:3px solid var(--ok);border-bottom:3px solid var(--ok);transform:translateY(-62%) rotate(45deg) scale(0);animation:tick .4s .12s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes tick{to{transform:translateY(-62%) rotate(45deg) scale(1)}}
+.opt.ok .ot,.opt.bad .ot{padding-right:30px}
+.opt.bad .ot{text-decoration:none;color:color-mix(in srgb,var(--tx) 62%,transparent);transition:color .4s}
+.opt.bad::after{content:"";position:absolute;left:58px;right:18px;top:50%;height:2px;border-radius:2px;background:var(--bad);transform-origin:left;transform:rotate(-1.2deg) scaleX(0);animation:strike .45s .12s cubic-bezier(.6,0,.3,1) forwards}
+@keyframes strike{to{transform:rotate(-1.2deg) scaleX(1)}}
+.hans .opt::after,.hans .opt .k::after{animation-duration:.01s;animation-delay:0s}
+/* lời giải mở ra */
+@keyframes fbin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.fb,.guide,.hint,.revbar{animation:fbin .35s cubic-bezier(.2,.7,.2,1) both}
+.guide{animation-delay:.08s}
+/* ô số câu trên phiếu được tô */
+.dot.done,.dot.ok,.dot.bad{animation:dotfill .25s ease-out}
+@keyframes dotfill{from{transform:scale(.7)}60%{transform:scale(1.12)}to{transform:scale(1)}}
+.mast button{transition:transform .2s cubic-bezier(.3,1.6,.5,1),background .3s,border-color .3s}
+.mast button.just{animation:dotfill .45s ease-out}
+/* điểm: bút đỏ khoanh tròn, rồi viết điểm */
+.ring{border:0!important;position:relative}
+.ring>svg{position:absolute;inset:-6px;width:calc(100% + 12px);height:calc(100% + 12px);overflow:visible}
+.ring>svg path{fill:none;stroke:var(--bad);stroke-width:3.2;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:draw .9s .25s cubic-bezier(.5,0,.3,1) forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.ring>div{opacity:0;animation:write .5s 1s ease-out forwards}
+@keyframes write{from{opacity:0;transform:translateY(4px) scale(.9)}to{opacity:1;transform:none}}
+/* thẻ ghi nhớ trượt sang khi đổi thẻ */
+.scene.in.r{animation:cardr .38s cubic-bezier(.2,.7,.2,1)}
+.scene.in.l{animation:cardl .38s cubic-bezier(.2,.7,.2,1)}
+@keyframes cardr{from{opacity:0;transform:translateX(46px) rotate(2deg)}to{opacity:1;transform:none}}
+@keyframes cardl{from{opacity:0;transform:translateX(-46px) rotate(-2deg)}to{opacity:1;transform:none}}
+.lockov:not(.hide){animation:fbin .25s both}
+.lockbox{animation:pagein .35s .05s both}
+.kpi b{transition:color .3s}
+@media (max-width:760px){
+  .navind{height:3px!important;top:0;border-radius:0 0 3px 3px;background:var(--acc)}
+  .navind::before{display:none}
+  .opt.bad::after{left:52px}
+}
 </style>
 
 </head>
@@ -481,7 +563,7 @@ main>.tab{max-width:920px;margin:0 auto}
 <div class="app">
 <aside class="side">
     <div class="brand"><div class="logo">MC</div><div class="bname">Ôn thi Học máy<small>Lớp 02VC, cuối kỳ</small></div></div>
-    <nav>
+    <nav><span class="navind" id="navInd"></span>
       <button class="on" data-t="home" onclick="tab('home')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/></svg></span><span class="nl">Trang chủ</span></button>
       <button data-t="lg" onclick="tab('lg')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg></span><span class="nl">Luyện tập</span></button>
       <button data-t="thi" onclick="tab('thi')"><span class="ni"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 10v3.5l2.5 1.5M10 3h4M12 3v3.5"/></svg></span><span class="nl">Thi thử</span></button>
@@ -2259,6 +2341,22 @@ const isField=t=>t&&t.closest&&t.closest('input,textarea');
 ['contextmenu','copy','cut','dragstart','selectstart'].forEach(ev=>document.addEventListener(ev,e=>{ if(inFocus()&&!isField(e.target)) e.preventDefault(); }));
 document.addEventListener('keydown',e=>{ if(inFocus()&&(e.ctrlKey||e.metaKey)&&!isField(e.target)&&'acxpsu'.includes(e.key.toLowerCase())) e.preventDefault(); },true);
 window.addEventListener('beforeunload',e=>{ if(inFocus()){ e.preventDefault(); e.returnValue=''; } });
+function navInd(){
+  const ind=$('navInd'), b=document.querySelector('nav button.on'); if(!ind||!b) return;
+  if(matchMedia('(max-width:760px)').matches){ const w=b.offsetWidth*.5; ind.style.width=w+'px'; ind.style.height=''; ind.style.transform=`translateX(${b.offsetLeft+(b.offsetWidth-w)/2}px)`; }
+  else { ind.style.width=''; ind.style.height=b.offsetHeight+'px'; ind.style.transform=`translateY(${b.offsetTop}px)`; }
+}
+addEventListener('resize',()=>navInd());
+function countUp(root){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.querySelectorAll('.kpi b, .herometa b').forEach(el=>{
+    const m=el.textContent.match(/^(\d+(?:\.\d+)?)(.*)$/); if(!m) return;
+    const end=parseFloat(m[1]), dec=(m[1].split('.')[1]||'').length, rest=m[2], t0=performance.now(), D=700;
+    if(!end) return;
+    const step=t=>{ const k=Math.min(1,(t-t0)/D), e=1-Math.pow(1-k,3); el.textContent=(end*e).toFixed(dec)+rest; if(k<1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
 function tab(id){
   if(inFocus() && id!=='de' && id!=='mid') return;
   if((id==='de'&&!exam)||(id==='mid'&&!mid)) id='thi';
@@ -2269,7 +2367,8 @@ function tab(id){
   if(id==='thi') renderThi();
   if(id==='ma') renderMap();
   if(id==='lg') lgStat();
-  renderMast();
+  renderMast(); navInd();
+  if(id==='home') countUp($('home'));
   window.scrollTo({top:0,behavior:'smooth'});
 }
 const LV={8:'Cơ bản',9:'Vận dụng',10:'Nâng cao'};
@@ -2359,7 +2458,7 @@ function fcRender(){
   typeset($('fcCard'));
 }
 function fcFlip(){ fcShow=!fcShow; fcRender(); }
-function fcMove(d){ if(!fcList.length) return; fcI=(fcI+d+fcList.length)%fcList.length; fcShow=false; fcRender(); }
+function fcMove(d){ if(!fcList.length) return; fcI=(fcI+d+fcList.length)%fcList.length; fcShow=false; fcRender(); const sc=document.querySelector('#fc .scene'); sc.classList.remove('in','r','l'); void sc.offsetWidth; sc.classList.add('in',d<0?'l':'r'); }
 function fcMark(ok){
   if(!fcList.length) return;
   const id=fcList[fcI].id; let known=LS.get('mlq2_known',[]);
@@ -2772,6 +2871,7 @@ function lgAnswer(i){
   lgSes.n++; if(right){ lgSes.r++; lgSes.streak++; lgSes.best=Math.max(lgSes.best,lgSes.streak); if(lgSes.streak===3) toast('🔥 3 câu đúng liên tiếp!'); else if(lgSes.streak===5) { toast('⚡ 5 câu liên tiếp, tuyệt vời!'); confetti(40);} else if(lgSes.streak===10){ toast('🏆 10 câu liên tiếp!'); confetti(90);} } else lgSes.streak=0;
   if(right){ if(lgCur._rev) wrongDel(lgCur); } else wrongAdd(lgCur);
   lgStat(); renderMast();
+  const jc=lgCur&&lgCur.c, jb=jc&&document.querySelector(`#sideMastBox .mast button[aria-label="${jc}"]`); if(jb) jb.classList.add('just');
 }
 function lgStat(){
   $('lgBar').style.width = lgSes.n? Math.round(100*lgSes.r/lgSes.n)+'%' : '0%'; $('lgBar').parentElement.classList.toggle('hide',!lgSes.n);
@@ -2941,7 +3041,10 @@ function deFilter(f){ examFilter=f; const v=deVisible(); deShow(v.includes(examC
 function deSel(i,k){
   if(examDone) return;
   exam[i].sel=(exam[i].sel===k)?-1:k;
-  deWarn=false; deShow(i); deBar();
+  deWarn=false;
+  const bs=document.querySelectorAll('#deQ .opt');
+  if(examCur===i && bs.length===exam[i].o.length){ bs.forEach((b,j)=>b.classList.toggle('sel',j===exam[i].sel)); } else deShow(i);
+  deBar();
 }
 function deDots(){
   exam.forEach((x,i)=>{ const d=$('dd'+i); if(!d) return;
@@ -2966,7 +3069,7 @@ function deSubmit(auto){
   $('deResult').innerHTML=`
     <div class="card" style="margin-top:16px">
       <div class="row" style="gap:24px;align-items:center">
-        <div class="ring" style="--p:${pct}"><div>${scoreTxt(right,40)}<small>điểm, đúng ${right}/40 câu</small></div></div>
+        <div class="ring" style="--p:${pct}"><svg viewBox="0 0 140 140" aria-hidden="true"><path pathLength="1" d="M74 9C113 9 134 38 132 72C130 107 103 133 68 132C33 131 8 105 9 69C10 36 35 11 70 10C84 9.5 96 13 104 18"/></svg><div>${scoreTxt(right,40)}<small>điểm, đúng ${right}/40 câu</small></div></div>
         <div style="flex:1;min-width:220px"><h2>${pct>=80?'Rất tốt':pct>=60?'Khá, cần ôn thêm':'Cần ôn lại nhiều hơn'}</h2>
           <p class="muted">Thời gian ${Math.floor(secs/60)} phút ${secs%60} giây · Rời trang ${leaveCount} lần</p>
           <p class="muted">${wrong.length?'Câu sai: '+wrong.map(i=>i+1).join(', '):'Đúng hết 40 câu'}</p>
@@ -3126,7 +3229,10 @@ function miShow(i){
   typeset($('miQ')); miDots();
   $('miBox').scrollIntoView({block:'start'});
 }
-function miSel(i,k){ if(midDone) return; mid[i].sel=(mid[i].sel===k)?-1:k; midWarn=false; miShow(i); miBar(); }
+function miSel(i,k){ if(midDone) return; mid[i].sel=(mid[i].sel===k)?-1:k; midWarn=false;
+  const bs=document.querySelectorAll('#miQ .opt');
+  if(midCur===i && bs.length===mid[i].o.length){ bs.forEach((b,j)=>b.classList.toggle('sel',j===mid[i].sel)); } else miShow(i);
+  miBar(); }
 function miDots(){
   mid.forEach((x,i)=>{ const d=$('md'+i); if(!d) return; const ok=x.a<0||x.sel===x.a;
     d.className='dot'+(x.sel>=0&&!midDone?' done':'')+(midDone?(ok?' ok':' bad'):'')+(i===midCur?' cur':''); });
@@ -3149,7 +3255,7 @@ function miSubmit(auto){
   $('miResult').innerHTML=`
     <div class="card" style="margin-top:16px">
       <div class="row" style="gap:24px;align-items:center">
-        <div class="ring" style="--p:${pct}"><div>${scoreTxt(right,mid.length)}<small>điểm, đúng ${right}/${mid.length} câu</small></div></div>
+        <div class="ring" style="--p:${pct}"><svg viewBox="0 0 140 140" aria-hidden="true"><path pathLength="1" d="M74 9C113 9 134 38 132 72C130 107 103 133 68 132C33 131 8 105 9 69C10 36 35 11 70 10C84 9.5 96 13 104 18"/></svg><div>${scoreTxt(right,mid.length)}<small>điểm, đúng ${right}/${mid.length} câu</small></div></div>
         <div style="flex:1;min-width:220px"><h2>${pct>=80?'Rất tốt':pct>=60?'Khá, cần ôn thêm':'Cần ôn lại nhiều hơn'}</h2>
           <p class="muted">Thời gian ${Math.floor(secs/60)} phút ${secs%60} giây · Rời trang ${leaveCount} lần</p>
           <p class="muted">${wrong.length?'Câu sai: '+wrong.map(i=>i+1).join(', '):'Đúng hết 25 câu'}</p>
@@ -3190,6 +3296,8 @@ fcFilter();
 lgInitChips();
 lgNext();
 renderHome();
+requestAnimationFrame(()=>{ navInd(); countUp($('home')); });
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(navInd);
 
 </script>
 </body>
